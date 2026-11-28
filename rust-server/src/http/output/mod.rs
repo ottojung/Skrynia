@@ -42,8 +42,12 @@ fn closed() -> io::Error {
     io::Error::new(io::ErrorKind::BrokenPipe, "response closed")
 }
 
+mod batch;
 mod chunk;
 mod stream;
 pub use stream::body;
+#[cfg(test)]
+#[path = "deadline_tests.rs"]
+mod deadline_tests;
 #[cfg(test)]
 mod tests;

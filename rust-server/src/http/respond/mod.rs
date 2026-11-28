@@ -3,19 +3,22 @@ use axum::{
     http::{StatusCode, header::CONTENT_TYPE},
     response::{IntoResponse, Response},
 };
+use reject::rejected;
 use std::io;
-use tokio::sync::mpsc;
+use tokio::{
+    sync::mpsc,
+    time::{Instant, timeout_at},
+};
 
-fn rejected(t: &term::Term) -> Option<StatusCode> {
-    term::get(t).map(|e| match e.kind() {
-        io::ErrorKind::InvalidData => StatusCode::PAYLOAD_TOO_LARGE,
-        io::ErrorKind::BrokenPipe | io::ErrorKind::TimedOut => StatusCode::BAD_REQUEST,
-        _ => StatusCode::INTERNAL_SERVER_ERROR,
-    })
-}
-
-pub async fn response(mut receiver: mpsc::Receiver<Chunk>, t: term::Term) -> Response {
-    let first = receiver.recv().await;
+pub async fn response(
+    mut receiver: mpsc::Receiver<Chunk>,
+    t: term::Term,
+    deadline: Instant,
+) -> Response {
+    let first = match timeout_at(deadline, receiver.recv()).await {
+        Ok(first) => first,
+        Err(_) => return StatusCode::BAD_REQUEST.into_response(),
+    };
     if let Some(code) = rejected(&t) {
         return code.into_response();
     }
@@ -23,7 +26,7 @@ pub async fn response(mut receiver: mpsc::Receiver<Chunk>, t: term::Term) -> Res
         Some(Ok(bytes)) => (
             StatusCode::OK,
             [(CONTENT_TYPE, "application/octet-stream")],
-            output::body(bytes, receiver),
+            output::body(bytes, receiver, deadline),
         )
             .into_response(),
         Some(Err(e)) if e.kind() == io::ErrorKind::InvalidData => {
@@ -41,3 +44,7 @@ pub async fn response(mut receiver: mpsc::Receiver<Chunk>, t: term::Term) -> Res
         None => StatusCode::OK.into_response(),
     }
 }
+
+mod reject;
+#[cfg(test)]
+mod tests;

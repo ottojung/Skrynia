@@ -1,18 +1,24 @@
-use super::{Bytes, Chunk, mpsc};
+use super::{Bytes, Chunk, batch::batch, mpsc};
+use tokio::time::{Instant, timeout_at};
 
-const BATCH: usize = 128;
-
-pub fn body(first: Bytes, receiver: mpsc::Receiver<Chunk>) -> axum::body::Body {
+pub fn body(first: Bytes, receiver: mpsc::Receiver<Chunk>, deadline: Instant) -> axum::body::Body {
     let stream = futures_util::stream::unfold(
         (Some(first), Some(receiver), None),
-        |(first, receiver, pending)| async move {
+        move |(first, receiver, pending)| async move {
             let mut rx = receiver?;
+            if Instant::now() >= deadline {
+                return Some((Err(super::deadline()), (None, None, None)));
+            }
             if let Some(bytes) = first {
                 return Some((Ok(bytes), (None, Some(rx), None)));
             }
             let next = match pending {
                 Some(e) => Err(e),
-                None => rx.recv().await?,
+                None => match timeout_at(deadline, rx.recv()).await {
+                    Ok(Some(v)) => v,
+                    Ok(None) => return None,
+                    Err(_) => return Some((Err(super::deadline()), (None, None, None))),
+                },
             };
             match next {
                 Ok(bytes) => {
@@ -24,23 +30,4 @@ pub fn body(first: Bytes, receiver: mpsc::Receiver<Chunk>) -> axum::body::Body {
         },
     );
     axum::body::Body::from_stream(stream)
-}
-
-fn batch(first: Bytes, rx: &mut mpsc::Receiver<Chunk>) -> (Bytes, Option<std::io::Error>) {
-    let mut joined: Option<Vec<u8>> = None;
-    let mut error = None;
-    for _ in 1..BATCH {
-        match rx.try_recv() {
-            Ok(Ok(bytes)) => {
-                let out = joined.get_or_insert_with(|| first.to_vec());
-                out.extend_from_slice(&bytes);
-            }
-            Ok(Err(e)) => {
-                error = Some(e);
-                break;
-            }
-            Err(_) => break,
-        }
-    }
-    (joined.map_or(first, Bytes::from), error)
 }
