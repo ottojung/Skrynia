@@ -28,5 +28,12 @@ pub(super) async fn run(
         )
     });
     tokio::spawn(flow::supervise(pump, worker, terminal));
-    respond::response(out_rx, t).await
+    respond::response(out_rx, t, deadline).await
 }
+
+#[cfg(test)]
+#[path = "kernel_fixture.rs"]
+mod kernel_fixture;
+#[cfg(test)]
+#[path = "stream_tests.rs"]
+mod stream_tests;

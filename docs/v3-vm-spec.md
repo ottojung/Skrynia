@@ -51,7 +51,10 @@ deadline for request-body intake, including the chunked preflight;
 `SKRYNIA_RESPONSE_TOTAL_SECS` is the absolute deadline for output, measured
 from request arrival. These are transport protections, not
 instruction metering or a guarantee that unrestricted native WASM terminates.
-An oversized request is rejected with 413; a transport error is not EOF.
+At the response deadline the transport ends the HTTP first-chunk wait and
+response body stream, while the execution worker keeps its admission permit
+until it truly exits. An oversized request is rejected with 413; a transport
+error is not EOF.
 
 ## Memory and execution boundary
 

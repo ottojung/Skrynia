@@ -39,7 +39,7 @@ pub(super) async fn run(
         )
     });
     tokio::spawn(flow::supervise_done(worker, terminal));
-    respond::response(out_rx, t).await
+    respond::response(out_rx, t, deadline).await
 }
 
 #[cfg(test)]

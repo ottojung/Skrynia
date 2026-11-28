@@ -37,7 +37,12 @@ async fn batching_preserves_first_chunk_order_and_terminal_error() {
     }
     terminal.send(Err(io::Error::other("terminal")));
     drop(tx);
-    let mut stream = body(Bytes::from_static(b"a"), rx).into_data_stream();
+    let mut stream = body(
+        Bytes::from_static(b"a"),
+        rx,
+        Instant::now() + Duration::from_secs(1),
+    )
+    .into_data_stream();
     assert_eq!(stream.next().await.unwrap().unwrap(), b"a"[..]);
     assert_eq!(stream.next().await.unwrap().unwrap(), b"bcd"[..]);
     assert!(stream.next().await.unwrap().is_err());
