@@ -32,8 +32,8 @@ pub(super) async fn run(
 }
 
 #[cfg(test)]
-#[path = "stream_fixture.rs"]
-mod stream_fixture;
+#[path = "kernel_fixture.rs"]
+mod kernel_fixture;
 #[cfg(test)]
 #[path = "stream_tests.rs"]
 mod stream_tests;

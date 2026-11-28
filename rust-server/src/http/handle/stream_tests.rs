@@ -1,4 +1,4 @@
-use super::{super::Common, run as stream_run, stream_fixture};
+use super::{super::Common, kernel_fixture, run as stream_run};
 use axum::{
     body::{Body, Bytes},
     http::{Request, StatusCode},
@@ -14,7 +14,7 @@ const WAIT_ROOT: &str = include_str!("../../../test-fixtures/wait_then_eof.wat")
 
 #[tokio::test]
 async fn response_deadline_does_not_release_a_live_worker_permit() {
-    let kernel = stream_fixture::kernel(&wat::parse_str(WAIT_ROOT).unwrap());
+    let fixture = kernel_fixture::kernel(&wat::parse_str(WAIT_ROOT).unwrap());
     let permits = Arc::new(Semaphore::new(1));
     let permit = permits.clone().try_acquire_owned().unwrap();
     let (body_tx, body_rx) = mpsc::unbounded_channel::<io::Result<Bytes>>();
@@ -25,7 +25,7 @@ async fn response_deadline_does_not_release_a_live_worker_permit() {
     let (out_tx, out_rx) = mpsc::channel(4);
     let terminal = out_tx.clone().try_reserve_owned().unwrap();
     let common = Common {
-        kernel,
+        kernel: fixture.kernel,
         lim: super::super::pump::Limits {
             max: 1024,
             inactivity: Duration::from_secs(10),
@@ -46,5 +46,5 @@ async fn response_deadline_does_not_release_a_live_worker_permit() {
 
     body_tx.send(Ok(Bytes::from_static(b"x"))).unwrap();
     drop(body_tx);
-    stream_fixture::wait_released(&permits).await;
+    kernel_fixture::wait_released(&permits).await;
 }
