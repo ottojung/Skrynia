@@ -17,9 +17,6 @@ pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
                     Ok(v) => v,
                     Err(_) => return crate::boot::vm::host::memory::E_BOUNDS,
                 };
-                if n > crate::boot::limits::MAX_IO as usize {
-                    return crate::boot::vm::host::memory::E_BOUNDS;
-                }
                 if let Err(e) = crate::boot::vm::host::memory::buffer(&mut c, ptr, n as u64) {
                     return e;
                 }
@@ -28,7 +25,7 @@ pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
                     return crate::boot::vm::host::memory::E_IO;
                 }
                 b.resize(n, 0);
-                if crate::sys::rand::fill_bits(&mut b, bits as u32).is_err() {
+                if crate::sys::rand::fill_bits(&mut b, bits).is_err() {
                     return crate::boot::vm::host::memory::E_IO;
                 }
                 match crate::boot::vm::host::memory::write(&mut c, ptr, &b) {
