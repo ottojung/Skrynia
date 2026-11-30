@@ -58,6 +58,20 @@ allocation, copying between instances, or memory growth is performed.
 Operator-defined named FFI imports in namespace `syscall` are additional
 functions with provider-defined integer signatures (section 6).
 
+**Reference implementation note (2026-11-30; not an ABI quota).**
+`secure_random_bits(dst, bits)` uses the full unsigned bit count and
+validates the complete `ceil(bits / 8)` destination range, including for
+zero bits, before requesting entropy. On success it returns zero and
+clears the unused high bits of the final byte when the count is not byte
+aligned. The current Rust implementation retains its existing 64 MiB
+host scratch-allocation guard: after a successful buffer preflight, a
+larger request returns -7. Scratch-allocation or entropy-source failure
+returns -5; the destination is not modified on failure. This bound is a
+reference-implementation host-safety choice, not a limit on logical
+shared RAM, a new fixed ABI signature, or userland resource metering.
+See `rust-server/src/boot/vm/host/sys.rs` and the deterministic
+`rust-server/src/sys/random_guard_tests.rs` boundary regression.
+
 ## 2. Descriptor bytes, errors, EOF and relative seek
 
 `read1` and `write1` transfer exactly one byte and need no linear memory.
