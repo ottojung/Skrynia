@@ -1,4 +1,4 @@
-use crate::sys::rand::mask_unused_bits;
+use super::rand::mask_unused_bits;
 
 #[test]
 fn mask_unused_bits_preserves_prefix() {
@@ -10,6 +10,6 @@ fn mask_unused_bits_preserves_prefix() {
         for byte in &b[..len - 1] {
             assert_eq!(*byte, 0xff, "prefix unchanged for {bits}");
         }
-        assert_eq!(b[len - 1] & !mask, 0, "high bits cleared for {bits}");
+        assert_eq!(b[len - 1], mask, "exact masked last byte for {bits}");
     }
 }
