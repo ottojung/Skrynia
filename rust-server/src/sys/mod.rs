@@ -11,4 +11,6 @@ pub mod version;
 #[cfg(test)]
 mod rand_mask_tests;
 #[cfg(test)]
+mod random_guard_tests;
+#[cfg(test)]
 mod random_host_tests;
