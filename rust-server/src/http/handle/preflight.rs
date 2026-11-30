@@ -20,7 +20,8 @@ pub(super) async fn run(
         terminal,
     } = common;
     let body = request.into_body();
-    let bytes = match collect::buffered(body, lim.max, lim.inactivity, lim.total, &t).await {
+    let end = deadline.min(tokio::time::Instant::now() + lim.total);
+    let bytes = match collect::buffered(body, lim.max, lim.inactivity, end, &t).await {
         Ok(b) => b,
         Err(r) => return r.recorded(&t).into_response(),
     };

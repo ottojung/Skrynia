@@ -7,11 +7,10 @@ pub(super) async fn buffered(
     body: Body,
     max: usize,
     inactivity: Duration,
-    total: Duration,
+    end: Instant,
     t: &term::Term,
 ) -> Result<Bytes, Reject> {
     let mut stream = body.into_data_stream();
-    let end = Instant::now() + total;
     let mut all = Vec::new();
     loop {
         let idle = tokio::time::sleep(inactivity);
@@ -22,7 +21,11 @@ pub(super) async fn buffered(
             n = stream.next() => n,
         };
         let Some(chunk) = next else {
-            return Ok(Bytes::from(all));
+            return if Instant::now() < end {
+                Ok(Bytes::from(all))
+            } else {
+                Err(Reject::BadRequest)
+            };
         };
         let b = chunk.map_err(|_| Reject::BadRequest)?;
         if all.len() + b.len() > max {
