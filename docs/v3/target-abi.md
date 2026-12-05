@@ -98,6 +98,10 @@ results are values or success status. Codes: `-1` EOF, `-2` EBADF, `-3` EINVAL
 (including byte/operand out of range), `-4` ENOTSUP, `-5` EIO, `-6` ERANGE
 (overflow/underflow), `-7` bounds violation, `-8` ENOENT (genuine absence of a
 qualified path only; distinct from `-2` EBADF and `-5` EIO). Status-only operations return `0`.
+A closed or unknown descriptor returns `-2`; a live descriptor that does not
+support the requested operation returns `-4` (after any required buffer or
+operand preflight). In particular, directory iteration requires a directory,
+and truncation is unsupported on directories and transport streams.
 `read1` returns the byte `0..255` on success and `-1` at EOF. `write1` returns
 `0` on success. Descriptors are linear byte streams with a per-descriptor
 cursor; a successful byte transfer advances it by one; an error leaves it
