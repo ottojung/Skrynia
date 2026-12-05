@@ -1,3 +1,4 @@
+mod kind;
 use super::{dir, kernel};
 
 #[test]

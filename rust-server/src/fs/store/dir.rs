@@ -29,7 +29,8 @@ impl Fs {
     ) -> Result<crate::fs::dir::Next, &'static str> {
         match fds.get_mut(fd) {
             Some(Item::Dir(e)) => crate::fs::dir::next_entry(e, dst),
-            _ => Err("badfd"),
+            Some(_) => Err("unsupported"),
+            None => Err("badfd"),
         }
     }
 }

@@ -42,7 +42,8 @@ impl Fs {
             Some(Item::Input(_) | Item::Output(_)) => Err("perm"),
             Some(Item::Ram(_)) => self.ram.truncate(size),
             Some(Item::File(e)) => crate::fs::disk::truncate(e, size),
-            _ => Err("badfd"),
+            Some(Item::Dir(_)) => Err("unsupported"),
+            None => Err("badfd"),
         }
     }
 }
