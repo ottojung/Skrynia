@@ -31,3 +31,22 @@ async fn request_total_bounds_chunked_preflight() {
     }
     assert_eq!(task.await.unwrap(), Err(Reject::BadRequest));
 }
+
+async fn run(items: Vec<Result<Bytes, io::Error>>, max: usize) -> Result<Bytes, Reject> {
+    let t = term::new();
+    let body = Body::from_stream(stream::iter(items));
+    let end = Instant::now() + Duration::from_secs(5);
+    buffered(body, max, Duration::from_secs(5), end, &t).await
+}
+
+#[tokio::test(start_paused = true)]
+async fn oversized_chunked_preflight_is_too_large() {
+    let r = run(vec![Ok(Bytes::from_static(b"12345"))], 4).await;
+    assert_eq!(r, Err(Reject::TooLarge));
+}
+
+#[tokio::test(start_paused = true)]
+async fn stream_error_chunked_preflight_is_bad_request() {
+    let r = run(vec![Err(io::Error::other("boom"))], 1024).await;
+    assert_eq!(r, Err(Reject::BadRequest));
+}
