@@ -16,7 +16,6 @@ and i64 arguments and integer results, including zero and mixed widths.
 The evaluator selects the function; the kernel validates the exact type
 against the child's import. The kernel does not prescribe an import
 module/name or application protocol. Non-function imports are not supplied.
-skrynia-tools may supply its userland invoke convention as this function.
 
 The function executes in its originating WASM context, not the child's
 context. Modules not using fixed buffer-based calls may have no linear memory;
@@ -27,7 +26,7 @@ Remove eval_delegate, eval_buffered, fs_delegate_scope and kernel-specific
 callback protocols. Finalize function-selector encoding, entrypoint and
 result/error conventions before implementing the ABI. A caller table index
 and reserved no-function value are the working proposal, not a fixed ABI.
-Resource metering and execution budgets belong to custom userland VMs.
+Resource metering and execution budgets are outside the native kernel contract.
 
 Sequential evaluations must not permanently accumulate instances in a
 long-lived store. Separate child stores borrowing the suspended parent

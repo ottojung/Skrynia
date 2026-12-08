@@ -31,13 +31,12 @@ head. No result is reported from a dirty or unpushed checkout.
 3. **Failure and durability:** bounds, EOF, invalid operands, descriptor and
    path errors, trap recovery, crash/restart durability of directory
    mutations, host-safe out-of-resource failures.
-4. **Integration:** exact kernel/tools heads, typed discovery consumed by T1
-   deployment selection, A1 app compatibility tests on a disposable instance,
-   independent review, and the umbrella release gate in issue `ZZYan9Ny`.
+4. **Integration:** exact kernel head, generic typed-discovery and execution
+   interoperability tests on a disposable instance, and independent review.
    The copy signature remains owner-unresolved and is not a gate artifact.
 
 ## Explicit non-goals
 
 No production deployment, DNS/TLS/secret mutation, data migration on real
 data, or reuse of old fuel/compile-time quota gates as target acceptance.
-No subsystem reimplementation by K0; lanes own their code.
+Downstream design and release qualification are outside this plan.

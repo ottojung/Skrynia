@@ -187,7 +187,7 @@ and sequential evaluations do not accumulate instances.
 
 Wasmtime fuel, epoch deadlines, store resource limits and aggregate fuel
 transfer are not part of this ABI. Measurement, metering, budgets and quotas
-are implemented by custom userland VMs. Kernel bounds checks, memory safety,
+are outside the native kernel contract. Kernel bounds checks, memory safety,
 host allocation failures and error handling remain mandatory and are distinct
 from application metering.
 
@@ -229,15 +229,13 @@ the owner. Copy may optimize transfers between RAM ranges or disk and RAM.
 Software providing copy may use a portable buffered read/write fallback
 (or byte I/O) or a native accelerator, selected before execution; an HTTP provider
 may omit copy. No kernel fallback is required. K0 will not encode a guessed
-copy signature into this ABI; T1 and K3 must coordinate the unresolved parts
-without presenting them as owner intent.
+copy signature into this ABI or present it as owner intent.
 
 ## 8. Integration and qualification boundary
 
-Lane integration order is K1 (descriptor/RAM/CAS/fs) -> K2 (eval/engine) ->
-K3 (typed FFI/discovery) -> T1 (tools/SDK). A1 prepares app compatibility
-tests independently against this specification. After each exact head is
-pushed, K0 reviews the diff, runs structural lint, `make test` and CI checks,
-and records the exact commit, tree and test evidence before proceeding.
+Kernel integration covers descriptor/RAM/CAS/filesystem semantics, generic
+evaluation and typed FFI/discovery. Review each exact kernel head, run
+structural lint, `make test` and CI checks, and record exact commit, tree
+and test evidence before proceeding.
 Existing old-ABI qualification artifacts are historical and are **not**
 acceptance evidence for this target. No production cutover.

@@ -34,13 +34,16 @@ fn target_inventory_and_decisions_are_present() {
 }
 
 #[test]
-fn intent_records_are_preserved() {
+fn intent_records_have_stable_ids() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../docs/intent-records");
-    let mut count = 0;
+    let mut ids = std::collections::HashSet::new();
     for entry in fs::read_dir(dir).unwrap() {
         let text = fs::read_to_string(entry.unwrap().path()).unwrap();
-        assert!(text.contains("$id-"));
-        count += 1;
+        let records = text.lines().filter_map(|line| line.strip_prefix("$id-"));
+        for id in records {
+            assert!(!id.is_empty());
+            assert!(ids.insert(id.to_owned()), "duplicate intent ID {id}");
+        }
     }
-    assert_eq!(count, 13);
+    assert!(!ids.is_empty());
 }

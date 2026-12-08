@@ -3,8 +3,7 @@
 Skrynia is a minimal Rust WebAssembly compute and storage kernel. It executes
 an independently supplied root program and has no application protocol, grant
 system, program registry, subscription service, or built-in root program.
-An optional token-checking Program 0 and higher-level programs are maintained
-in [skrynia-tools](https://github.com/ottojung/skrynia-tools).
+No downstream program design is part of the kernel contract.
 
 The kernel offers one opaque execution endpoint, `POST /`, and a metadata
 endpoint, `POST /version`. Each request gives the root program independent
