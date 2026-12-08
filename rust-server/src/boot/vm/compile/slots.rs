@@ -14,7 +14,7 @@ pub fn acquire() -> Result<Guard, &'static str> {
         {
             return Ok(Guard);
         }
-        if start.elapsed() >= Duration::from_millis(crate::boot::limits::MAX_COMPILE_MS) {
+        if start.elapsed() >= Duration::from_millis(crate::boot::limits::MAX_COMPILE_QUEUE_MS) {
             return Err("limit");
         }
         std::thread::sleep(Duration::from_millis(2));

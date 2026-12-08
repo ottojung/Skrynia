@@ -20,7 +20,7 @@ pub fn bounded(engine: &wasmtime::Engine, code: &[u8]) -> Result<wasmtime::Modul
     }
 }
 fn wait_deadline(child: &mut std::process::Child) -> Result<i32, &'static str> {
-    let deadline = Instant::now() + Duration::from_millis(crate::boot::limits::MAX_COMPILE_MS);
+    let deadline = Instant::now() + Duration::from_millis(crate::boot::limits::MAX_COMPILE_WALL_MS);
     loop {
         match child.try_wait() {
             Ok(Some(st)) => return Ok(st.code().unwrap_or(3)),
