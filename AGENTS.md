@@ -10,9 +10,8 @@ The implementation must fit in a maintainer's head. Prefer small explicit module
 - This repository is exclusively the generic v3 kernel. The kernel transports opaque
   binary requests at `POST /`, but it knows no application HTTP CRUD methods,
   grants, keys, subscriptions, authentication, quota schemes, or programs by name.
-  Program 0 is provided by the operator and must not be bundled or selected
-  by the kernel. Application and compatibility protocols live in userland,
-  outside this repository.
+  The root WASM is provided by the operator and must not be bundled or selected
+  by the kernel. Downstream protocols and designs are outside this repository.
 - Do not keep superseded native API documents, benchmarks, nginx publisher
   configurations, transition notes or their tests as CURRENT. Git history is
   the archive. `make source-check` rejects known obsolete paths and API claims.
@@ -42,5 +41,12 @@ Intent Records under `docs/intent-records/*.md` describe the **current desired p
 Every independently referenceable current intent has a stable opaque ID of the form `$id-<16 random decimal digits>`. Generate the digits randomly, give them no mnemonic or sequential meaning, and check existing Intent Records for collisions before use.
 
 Keep the same ID while it denotes the same intent. Group related records into scoped files under `docs/intent-records/`.
+
+Intent Records and all other normative documentation in this repository must
+state only kernel requirements. Do not introduce or retain any downstream
+program design, including the design of the externally supplied root (Program 0),
+application protocols, SDKs, gateways, administration or service policy. Record
+such requirements in the relevant downstream repository instead. Generic
+execution interfaces and explicit limits on kernel responsibility remain in scope.
 
 If current Intent Records conflict, identify the conflicting IDs and surface the conflict instead of silently choosing one.

@@ -74,9 +74,9 @@ There are three distinct memory domains:
 An evaluated module receives at most one explicitly supplied function; it
 has no implicit descriptors, kernel functions, filesystem scope, memories
 or tables. The function executes in its originating context. A child instance
-is destroyed after evaluation. No arbitrary userland VM is guaranteed to
-terminate or consume a bounded amount of resources: metering and policy
-belong in separately supplied userland VMs.
+is destroyed after evaluation. The kernel guarantees neither termination nor
+bounded resource consumption for unrestricted evaluation. Metering and policy
+are outside the kernel contract.
 
 ## Filesystem and durability
 

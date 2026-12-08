@@ -6,12 +6,24 @@ kind: requirement
 
 Skrynia's native Rust server is only a generic WebAssembly execution
 kernel with a single opaque transport entrypoint, POST /. It receives a
-separately operator-selected Program 0 WASM and supplies generic, confined
+separately operator-supplied root WASM and supplies generic, confined
 VM, filesystem, RAM, time, randomness and execution primitives. It must not
 implement HTTP object CRUD methods, application routes, grants, quotas,
 subscriptions, Web Push, storage schemas, registered applications or
-application authorization. The example Program 0 belongs to skrynia-tools,
-not this repository or the kernel; it may validate its private token and
-opaque-forward requests to separately supplied userland programs.
+application authorization.
 Do not retain obsolete API specifications, benchmarks or deployment
 configurations as live v3 sources. Git history preserves old designs.
+
+$id-6717997569852993
+title: Kernel repository excludes downstream designs and intent records
+date: 2026/12/07
+source: @ottojung
+kind: requirement
+
+The Skrynia repository describes and implements only the generic kernel.
+Do not add or retain requirements, intent records or design specifications
+for downstream programs, including the externally supplied root (Program 0).
+Downstream application, protocol, authentication, SDK, gateway, administration
+and service designs belong in their own repositories, never here.
+The generic root entrypoint, execution ABI and explicit exclusions from
+kernel responsibility are in scope. Git history preserves removed designs.

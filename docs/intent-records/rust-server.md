@@ -31,8 +31,8 @@ constant-time access. Superseded (2026/11/30, @ottojung): "distinguish measured
 results from targets" and "benchmark requirements"; performance is not a goal
 and obsolete benchmarks must not be retained as live sources. These are
 engineering analysis requirements, not a mandate for native per-program resource
-accounting or execution limits. Runtime metering belongs to custom userland
-VMs; see userland-resource-metering.md. Do not add application object, grant,
+accounting or execution limits. Runtime metering is outside the kernel
+contract; see userland-resource-metering.md. Do not add application object, grant,
 notification, or quota semantics to the native kernel in pursuit of an
 optimization. Preserve durability and sandbox safety.
 
@@ -43,7 +43,7 @@ source: @ottojung
 kind: requirement
 
 The main repository shall provide libskrynia for semantics-preserving
-optimizations of the reference implementation. Program 0 may import
+optimizations of the reference implementation. The supplied root may import
 arbitrary advertised names from the syscall namespace with arbitrary
 integer signatures (i32 and i64 parameters/results). See
 ffi-ram-descriptors.md for the current typed ABI requirement. The operational prescription uses a separate HTTP server
@@ -80,7 +80,7 @@ WASM/unsafe path/host I/O; userland-owned application persistent schemas,
 journals, and recovery; transport/filesystem/sandbox/crash/concurrency
 qualification; filesystem-aware resource analysis assumptions and
 durability/sandbox-safety constraints; no native per-program resource accounting
-or execution limits mandate; runtime metering belongs to custom userland VMs;
+or execution limits mandate; runtime metering is outside the kernel contract;
 and named FFI/syscall equivalence/design requirements, including
 semantics-preserving optimizations and same syscall names, values, and
 observable effects. No runtime behavior change is implied by this record.
