@@ -21,8 +21,8 @@ pub fn spawn() -> Result<std::process::Child, &'static str> {
                 }
                 super::fds::close_inherited()?;
                 let cpu = libc::rlimit {
-                    rlim_cur: 4,
-                    rlim_max: 4,
+                    rlim_cur: crate::boot::limits::MAX_COMPILE_CPU_SECS,
+                    rlim_max: crate::boot::limits::MAX_COMPILE_CPU_SECS,
                 };
                 if libc::setrlimit(libc::RLIMIT_CPU, &cpu) != 0 {
                     return Err(std::io::Error::last_os_error());
