@@ -181,6 +181,18 @@ eval-depth, fuel or other discretionary limits. Actual host/hardware and ABI
 representation limits, memory safety, validation and correct failure semantics
 remain. See the authoritative userland-resource-metering intent record.
 
+**Current dependency gap (not a policy exception).** Wasmtime 27 supplies a
+512 KiB WebAssembly stack guard by default. Removing the kernel's explicit
+stack configuration does not remove that inherited guard; it is not the
+physical host stack boundary. Setting an arbitrary larger value or disabling
+stack safety is not a satisfactory solution. Resolving this limitation requires
+an engine that safely uses the actual available host stack (or another correct
+execution strategy). HTTP framing likewise remains subject to the HTTP parser's
+implementation and representational constraints, including its header parser
+capacity. These constraints must not be represented as unrestricted execution,
+or used to justify adding further policy. The native ABI has no HTTP framing
+dependency.
+
 ## 5. Removed inventory
 
 Do not retain `invoke`, `cas_ram_u64`, `eval_delegate`,

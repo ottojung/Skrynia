@@ -2,7 +2,7 @@ mod ancestry;
 mod distinct;
 mod exec;
 mod kernel_api;
-mod limits;
+mod engine;
 mod pipe;
 mod root;
 mod validate;

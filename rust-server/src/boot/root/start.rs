@@ -5,7 +5,7 @@ impl crate::boot::Kernel {
         user_dir: &std::path::Path,
         syscalls: crate::Syscalls,
     ) -> Result<Self, String> {
-        let cfg = crate::boot::limits::engine_config();
+        let cfg = crate::boot::engine::engine_config();
         let engine = wasmtime::Engine::new(&cfg).map_err(|e| format!("engine: {e}"))?;
         let bytes = super::bytes(root_wasm)?;
         let root = crate::boot::vm::compile::module(&engine, &bytes)
