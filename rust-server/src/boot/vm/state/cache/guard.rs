@@ -14,7 +14,7 @@ impl Drop for Guard<'_> {
         if self.done {
             return;
         }
-        self.flight.finish(Err("limit"));
+        self.flight.finish(Err("io"));
         let mut m = self.map.lock().unwrap_or_else(|e| e.into_inner());
         if matches!(m.get(&self.key), Some(f) if Arc::ptr_eq(f, &self.flight)) {
             m.remove(&self.key);

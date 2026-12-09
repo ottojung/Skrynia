@@ -12,6 +12,6 @@ pub(super) fn read(
     if n > dst.len() {
         return Err("io");
     }
-    *pos += n as u64;
+    *pos = pos.checked_add(n as u64).ok_or("overflow")?;
     Ok(n)
 }

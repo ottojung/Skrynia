@@ -37,7 +37,7 @@ fn panic_wakes_waiters() {
     for h in hs {
         match h.join() {
             Err(_) => panic_count += 1,
-            Ok(Err("limit")) => err_count += 1,
+            Ok(Err("io")) => err_count += 1,
             Ok(other) => panic!("unexpected {other:?}"),
         }
     }
