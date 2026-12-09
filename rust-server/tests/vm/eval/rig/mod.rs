@@ -14,6 +14,10 @@ impl Drop for Rig {
 }
 
 pub fn rig(name: &str, root: &str) -> Rig {
+    rig_bytes(name, &wat::parse_str(root).unwrap())
+}
+
+pub fn rig_bytes(name: &str, root: &[u8]) -> Rig {
     let dir = std::env::temp_dir().join(format!(
         "k2-eval-{name}-{}-{}",
         std::process::id(),
@@ -22,7 +26,7 @@ pub fn rig(name: &str, root: &str) -> Rig {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("operator")).unwrap();
     fs::create_dir_all(dir.join("user")).unwrap();
-    fs::write(dir.join("root.wasm"), wat::parse_str(root).unwrap()).unwrap();
+    fs::write(dir.join("root.wasm"), root).unwrap();
     let kernel = Kernel::start(
         &dir.join("root.wasm"),
         &dir.join("operator"),
@@ -42,3 +46,5 @@ pub fn wat_data(offset: usize, bytes: &[u8]) -> String {
     s.push_str("\")");
     s
 }
+
+mod large;
