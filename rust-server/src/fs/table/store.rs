@@ -1,25 +1,26 @@
-// Identifiers are issued monotonically (0, 1, 2, ...) and never reused
-// within a table, so a closed handle can never alias a later live
-// resource: its slot stays empty and lookup fails as a bad descriptor.
-// The only capacity bound is the i32 representational range of the ABI
-// identifier itself; there is no separate slot or generation policy.
 use super::handle::Fd;
+use std::collections::HashMap;
 
+// Issue nonnegative i32 identifiers once per table. Only live descriptors
+// occupy entries; closing a descriptor releases its resource and metadata.
 pub struct Table<T> {
-    pub(super) slots: Vec<Option<T>>,
+    pub(super) live: HashMap<Fd, T>,
+    next: u32,
 }
 
 impl<T> Table<T> {
     pub fn new() -> Self {
-        Self { slots: Vec::new() }
+        Self {
+            live: HashMap::new(),
+            next: 0,
+        }
     }
     pub fn insert(&mut self, val: T) -> Result<Fd, &'static str> {
-        let i = self.slots.len();
-        if i > i32::MAX as usize {
-            return Err("limit");
-        }
-        self.slots.push(Some(val));
-        Ok(Fd(i as i32))
+        let fd = Fd(i32::try_from(self.next).map_err(|_| "limit")?);
+        self.live.try_reserve(1).map_err(|_| "nospace")?;
+        self.live.insert(fd, val);
+        self.next += 1;
+        Ok(fd)
     }
 }
 
