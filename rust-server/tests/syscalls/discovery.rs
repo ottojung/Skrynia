@@ -1,5 +1,6 @@
 mod malformed;
 mod mismatch;
+mod names;
 
 pub(super) fn rejects(body: &str) -> bool {
     let discovery = super::provider::Discovery {

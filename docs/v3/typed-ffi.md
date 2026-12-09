@@ -16,8 +16,9 @@ and may mix widths. Internally a signature is written as `i` (i32) and `l`
 {"functions":[{"name":"mix","params":["i32","i64","i32"],"results":["i64","i32"]}]}
 ```
 
-Names use the existing syscall-name grammar. Names are unique; duplicates and
-missing or malformed type lists are rejected. A provider's `POST /version`,
+Names must be nonempty and must not be `.` or `..`; every other name is
+carried as one percent-encoded URL path segment. Names are unique; duplicates
+and missing or malformed type lists are rejected. A provider's `POST /version`,
 when present, must advertise the same descriptors under `"syscalls"` alongside
 `version` and `commit`; a mismatch is rejected before any module is
 instantiated. The kernel's `POST /version` serves its descriptors under the
@@ -38,11 +39,12 @@ This is the K6 wire choice: a backwards-compatible extension of the K0 v1
 count field, so every existing frame with 254 or fewer values is byte-identical
 (and the one-i32 publication provider frame `[1,1,0x32,...]` stays valid).
 Counts in the extended field below 255 are non-minimal and rejected. The
-encoded length is derived from the declared signature with checked arithmetic
-and bounded by a 64 MiB practical allocation ceiling for a single frame;
-discovery metadata has a separate 1 MiB ceiling. The body must match the
-declared signature exactly: wrong version, wrong count, non-minimal extended
-count, wrong tag, truncated data or trailing bytes are rejected. For the HTTP
+encoded length is derived from the declared signature with checked arithmetic;
+the extended count is a `u32`, and discovery metadata and frames are not
+size-capped beyond those representational limits and host memory. The body
+must match the declared signature exactly: wrong version, wrong count,
+non-minimal extended count, wrong tag, truncated data or trailing bytes are
+rejected. For the HTTP
 provider these are treated as provider failures before execution; the target
 server specification uses `400` for malformed or mismatched input, `404` for
 unknown functions and `500` for provider failures. There is no dispatcher, no

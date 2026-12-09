@@ -20,10 +20,6 @@ pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
                 if let Err(e) = crate::boot::vm::host::memory::buffer(&mut c, ptr, n as u64) {
                     return e;
                 }
-                // Existing host scratch guard after full preflight; not an ABI quota.
-                if n > crate::boot::limits::MAX_IO as usize {
-                    return crate::boot::vm::host::memory::E_BOUNDS;
-                }
                 let mut b = Vec::new();
                 if b.try_reserve_exact(n).is_err() {
                     return crate::boot::vm::host::memory::E_IO;

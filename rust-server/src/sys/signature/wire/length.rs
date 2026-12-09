@@ -1,7 +1,5 @@
 pub const COUNT_EXTENDED: u8 = 0xff;
 pub const VERSION: u8 = 1;
-/// Practical ceiling for one dynamically allocated frame (64 MiB of values).
-pub const MAX_FRAME: usize = 64 * 1024 * 1024;
 
 /// Exact encoded size of one signature's values, including the count field.
 pub fn frame_len(types: &str) -> Result<usize, String> {
@@ -19,13 +17,9 @@ pub fn frame_len(types: &str) -> Result<usize, String> {
         sum.checked_add(width)
             .ok_or_else(|| "wire length overflow".to_string())
     })?;
-    let total = header
+    header
         .checked_add(values)
-        .ok_or_else(|| "wire length overflow".to_string())?;
-    if total > MAX_FRAME {
-        return Err("wire frame too large".to_string());
-    }
-    Ok(total)
+        .ok_or_else(|| "wire length overflow".to_string())
 }
 
 /// Read the count field. Short counts stay literal; `0xff` introduces a
