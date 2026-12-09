@@ -7,7 +7,9 @@ fn double() -> EquivalentCall {
 #[test]
 fn invalid_imports_fail_at_startup() {
     assert!(super::super::super::kernel(super::super::super::ROOT, Syscalls::empty()).is_err());
-    assert!(EquivalentCall::new("../bad", "", "", |_| Ok(vec![])).is_err());
+    for name in ["", ".", ".."] {
+        assert!(EquivalentCall::new(name, "", "", |_| Ok(vec![])).is_err());
+    }
     assert!(Syscalls::optimized([double(), double()]).is_err());
     let bad = super::super::super::ROOT
         .replace("(param i32) (result i32)))", "(param i32) (result i64)))")
