@@ -58,19 +58,10 @@ allocation, copying between instances, or memory growth is performed.
 Operator-defined named FFI imports in namespace `syscall` are additional
 functions with provider-defined integer signatures (section 6).
 
-**Reference implementation note (2026-11-30; not an ABI quota).**
-`secure_random_bits(dst, bits)` uses the full unsigned bit count and
-validates the complete `ceil(bits / 8)` destination range, including for
-zero bits, before requesting entropy. On success it returns zero and
-clears the unused high bits of the final byte when the count is not byte
-aligned. The current Rust implementation retains its existing 64 MiB
-host scratch-allocation guard: after a successful buffer preflight, a
-larger request returns -7. Scratch-allocation or entropy-source failure
-returns -5; the destination is not modified on failure. This bound is a
-reference-implementation host-safety choice, not a limit on logical
-shared RAM, a new fixed ABI signature, or userland resource metering.
-See `rust-server/src/boot/vm/host/sys.rs` and the deterministic
-`rust-server/src/sys/random_guard_tests.rs` boundary regression.
+`secure_random_bits(dst, bits)` uses the full unsigned bit count and validates
+the complete destination range before requesting entropy. On success it clears
+unused high bits of the final byte. Actual allocation or entropy-source failure
+is -5; no artificial scratch allocation ceiling is part of the contract.
 
 ## 2. Descriptor bytes, errors, EOF and relative seek
 
@@ -90,8 +81,7 @@ Writes to RAM do not implicitly resize it. At the end of the allocated RAM
 a nonempty write with no progress reports a bounds error; a short write
 that reaches the end returns its count. A read at or beyond RAM EOF (e.g.
 after a concurrent shrink) returns 0. Transport-level errors may have
-irreversibly consumed input outside the accepted stream limit; they are
-not successful reads. Ordinary disk write durability still requires sync.
+irreversibly consumed input; they are not successful reads. Ordinary disk write durability still requires sync.
 
 **[K0-CHOICE] Scalar encoding.** Negative results are errors, nonnegative
 results are values or success status. Codes: `-1` EOF, `-2` EBADF, `-3` EINVAL
@@ -126,8 +116,7 @@ There is exactly one unpartitioned, dynamically resizable shared RAM object.
 tail. The sparse reference implementation does not impose the former 64 MiB
 logical limit: the largest supported size is i64::MAX bytes because seek
 returns a nonnegative i64 position. Physical page allocation can fail.
-Host-side path staging remains bounded independently of RAM size.
-These are implementation choices, not application resource metering.
+This is an ABI representation boundary, not a resource quota.
 Ordinary reads/writes guarantee individual byte atomicity and disjoint
 writes do not erase one another; no global RAM mutex is required. Allocation,
 protection and synchronization protocols belong to software.
@@ -145,7 +134,8 @@ failed observations also acquire. No CAS buffer and no multi-byte CAS.
 `open_directory` must begin with exactly one namespace token, `user/` or
 `operator/`. The token alone selects that root; the kernel strips it and
 applies the unchanged relative-path grammar (no absolute paths, `..`, `//`,
-trailing slash, NUL or relative suffixes over 4096 bytes). Unqualified paths,
+trailing slash or NUL). Path lengths are not artificially capped; actual host
+filesystem and representation limits apply. Unqualified paths,
 token escapes and cross-token renames are rejected with `-3`; there is no
 implicit default, overlay or fallback between the two physically distinct roots.
 A native filesystem caller may supply a matching explicit root constraint;
@@ -185,11 +175,11 @@ Each child uses a fresh store borrowing the suspended parent via a typed
 scalar trampoline. The originating function executes in its own context,
 and sequential evaluations do not accumulate instances.
 
-Wasmtime fuel, epoch deadlines, store resource limits and aggregate fuel
-transfer are not part of this ABI. Measurement, metering, budgets and quotas
-are outside the native kernel contract. Kernel bounds checks, memory safety,
-host allocation failures and error handling remain mandatory and are distinct
-from application metering.
+Compilation and execution have no kernel-imposed resource, security or
+admission policy. Do not impose module-size, CPU, memory, wall-clock, stack,
+eval-depth, fuel or other discretionary limits. Actual host/hardware and ABI
+representation limits, memory safety, validation and correct failure semantics
+remain. See the authoritative userland-resource-metering intent record.
 
 ## 5. Removed inventory
 
