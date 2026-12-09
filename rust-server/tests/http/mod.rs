@@ -1,4 +1,5 @@
 mod basic;
+mod deep_stack;
 mod early;
 mod failure;
 mod output_large;
