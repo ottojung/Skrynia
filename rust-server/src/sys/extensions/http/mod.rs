@@ -30,6 +30,13 @@ impl Provider {
             .join()
             .map_err(|_| "HTTP syscall client initialization failed")??;
         let signatures = discover::signatures(&client, &base)?;
+        for name in signatures.keys() {
+            if name.is_empty() || name == "." || name == ".." {
+                return Err(format!(
+                    "syscall name has no distinct HTTP path segment: {name:?}"
+                ));
+            }
+        }
         version::cross_check(&client, &base, &signatures)?;
         Ok(Self {
             signatures,

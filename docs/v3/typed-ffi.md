@@ -1,7 +1,7 @@
 # Typed named FFI transport
 
 This describes the generic kernel's named `syscall` imports. It follows the
-intent records pinned at main `0ccc90f` and the implementation choices in [the machine ABI](target-abi.md).
+current intent records and the implementation choices in [the machine ABI](target-abi.md).
 
 ## Signature metadata
 
@@ -16,8 +16,9 @@ and may mix widths. Internally a signature is written as `i` (i32) and `l`
 {"functions":[{"name":"mix","params":["i32","i64","i32"],"results":["i64","i32"]}]}
 ```
 
-Names must be nonempty and must not be `.` or `..`; every other name is
-carried as one percent-encoded URL path segment. Names are unique; duplicates
+Native providers accept arbitrary WebAssembly names. HTTP providers require
+a distinct URL path segment (not empty, `.` or `..`); names are percent-encoded
+as one segment. Names are unique; duplicates
 and missing or malformed type lists are rejected. A provider's `POST /version`,
 when present, must advertise the same descriptors under `"syscalls"` alongside
 `version` and `commit`; a mismatch is rejected before any module is

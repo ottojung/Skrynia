@@ -34,7 +34,6 @@ fn parse(value: &serde_json::Value) -> Result<BTreeMap<String, Signature>, Strin
     let mut result = BTreeMap::new();
     for item in list {
         let name = item["name"].as_str().ok_or("missing syscall name")?;
-        crate::sys::extensions::check_name(name)?;
         let params = notation(&item["params"])?;
         let results = notation(&item["results"])?;
         let signature = Signature::new(&params, &results)?;
