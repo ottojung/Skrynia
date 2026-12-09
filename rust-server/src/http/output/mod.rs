@@ -14,16 +14,8 @@ impl Write for Output {
         }
         let count = src.len().min(CHUNK_CAP);
         let chunk = Ok(chunk::bytes(&src[..count]));
-        match self.0.try_send(chunk) {
-            Ok(()) => Ok(count),
-            Err(mpsc::error::TrySendError::Closed(_)) => Err(closed()),
-            Err(mpsc::error::TrySendError::Full(chunk)) => {
-                tokio::runtime::Handle::current()
-                    .block_on(self.0.send(chunk))
-                    .map_err(|_| closed())?;
-                Ok(count)
-            }
-        }
+        self.0.blocking_send(chunk).map_err(|_| closed())?;
+        Ok(count)
     }
     fn flush(&mut self) -> io::Result<()> {
         Ok(())
