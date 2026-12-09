@@ -1,4 +1,4 @@
-use super::{Cache, MAX_ENTRIES, claim::Claim, guard::Guard};
+use super::{Cache, claim::Claim, guard::Guard};
 use std::sync::Arc;
 
 impl Cache {
@@ -23,11 +23,7 @@ impl Cache {
         };
         let r = f();
         if let Ok(m) = &r {
-            let mut rm = self.ready.lock().unwrap();
-            if rm.len() >= MAX_ENTRIES {
-                rm.clear();
-            }
-            rm.insert(key, m.clone());
+            self.ready.lock().unwrap().insert(key, m.clone());
         }
         flight.finish(r.clone());
         let mut im = self.inflight.lock().unwrap();

@@ -29,10 +29,6 @@ http-body-util = "0.1"
 name = "skrynia-server"
 path = "src/main.rs"
 
-[[bin]]
-name = "compile_worker"
-path = "src/boot/vm/compile/bin_main.rs"
-
 [[test]]
 name = "vm"
 path = "tests/vm/mod.rs"
