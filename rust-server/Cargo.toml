@@ -8,6 +8,9 @@ license = "AGPL-3.0-or-later"
 
 [dependencies]
 axum = "0.8"
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["server", "http1", "tokio"] }
+tower = { version = "0.5", features = ["util"] }
 wasmtime = { version = "27", default-features = false, features = ["cranelift", "runtime"] }
 tokio = { version = "1", features = ["full"] }
 tokio-util = { version = "0.7", features = ["io", "rt"] }
@@ -21,8 +24,6 @@ serde_json = "1"
 [dev-dependencies]
 wat = "1"
 tokio = { version = "1", features = ["full", "test-util"] }
-
-tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
 
 [[bin]]

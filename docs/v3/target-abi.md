@@ -181,17 +181,35 @@ eval-depth, fuel or other discretionary limits. Actual host/hardware and ABI
 representation limits, memory safety, validation and correct failure semantics
 remain. See the authoritative userland-resource-metering intent record.
 
-**Current dependency gap (not a policy exception).** Wasmtime 27 supplies a
-512 KiB WebAssembly stack guard by default. Removing the kernel's explicit
-stack configuration does not remove that inherited guard; it is not the
-physical host stack boundary. Setting an arbitrary larger value or disabling
-stack safety is not a satisfactory solution. Resolving this limitation requires
-an engine that safely uses the actual available host stack (or another correct
-execution strategy). HTTP framing likewise remains subject to the HTTP parser's
-implementation and representational constraints, including its header parser
-capacity. These constraints must not be represented as unrestricted execution,
-or used to justify adding further policy. The native ABI has no HTTP framing
-dependency.
+**Dependency defaults: stack and HTTP headers (derived bounds, with
+residual gaps).** The former 512 KiB WebAssembly stack guard was a Wasmtime 27
+dependency default, not an engine or ABI limit. The shipped HTTP worker now
+explicitly allocates a 256 MiB native stack per invocation (host pages are
+committed only as touched), and the guard is derived from that same
+allocation — allocation minus a 64 MiB host-safety reserve — keeping the
+guard so wasm traps before the bottom of the allocation instead of aborting
+the host. The reserve covers host frames between wasm entries, which the
+guard does not check. Residual engine gap: Wasmtime 27 synchronous stores
+re-derive the guard from the current stack pointer for the fresh store a
+nested `eval` creates, so a parent's consumption is not charged to its
+child, and actual native exhaustion can still abort; direct
+`Kernel::invoke` callers outside the HTTP worker must provide a thread
+stack of at least the same size. For HTTP/1, the shipped server does not use
+`axum::serve` (which cannot be configured); it uses a hyper-util auto
+connection builder with `header_read_timeout(None)` and no installed Timer,
+so there is no 30 s header-read deadline. Header count and buffer are
+derived from one 16 MiB wire budget: Hyper 1.12 preallocates 64 bytes of
+slot metadata per permitted header on every parse attempt, so the count is
+the budget divided by that slot size — a representational-maximum count
+would preallocate unsatisfiable memory for a one-byte request — and the
+buffer strategy cap is the same budget. Residual gaps of that builder
+(hyper-util 0.1.21 exposes no `max_header_size`): chunked trailers keep
+Hyper's 16 KiB trailer default, and a header block arriving complete in one
+read rests on the buffer strategy rather than an explicit complete-size
+check. These residuals are dependency gaps requiring explicit founder
+acceptance or upstream builder exposure; they are not kernel policy and
+must not be represented as unrestricted execution or used to justify adding
+further policy. The native ABI has no HTTP framing dependency.
 
 ## 5. Removed inventory
 
