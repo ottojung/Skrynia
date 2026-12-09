@@ -23,7 +23,9 @@ pub fn is_ancestor(
         return Err(format!("dup: {}", std::io::Error::last_os_error()));
     }
     let mut cur = unsafe { OwnedFd::from_raw_fd(dup) };
-    for _ in 0..4096 {
+    // Walk to the host filesystem root, where `..` is its own parent.
+    // Depth is actual host structure, not a kernel-imposed bound.
+    loop {
         let id = stat_fd(cur.as_raw_fd())?;
         if id == aid {
             return Ok(true);
@@ -44,5 +46,4 @@ pub fn is_ancestor(
         }
         cur = parent;
     }
-    Err("root ancestry walk exceeded limit".into())
 }

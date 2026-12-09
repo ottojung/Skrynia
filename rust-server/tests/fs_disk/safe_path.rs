@@ -20,6 +20,14 @@ fn accepts_normal_paths() {
 }
 
 #[test]
+fn long_relative_paths_are_not_length_capped() {
+    let long = "a/".repeat(3000) + "leaf.txt";
+    assert!(long.len() > 4096);
+    let p = safe::clean_relative(Path::new(&long)).unwrap();
+    assert_eq!(p, Path::new(&long));
+}
+
+#[test]
 fn time_and_random_look_valid() {
     assert!(libskrynia::sys::clock::now_millis() > 1_700_000_000_000);
     let mut a = [0u8; 32];

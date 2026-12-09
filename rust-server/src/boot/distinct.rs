@@ -4,6 +4,10 @@ fn canonical_dir(path: &Path) -> Result<std::path::PathBuf, String> {
     std::fs::canonicalize(path).map_err(|e| format!("canonicalize data dir: {e}"))
 }
 
+// The two configured storage roots must be disjoint: the explicit
+// `operator/` and `user/` tokens denote disjoint virtual disks, so
+// overlapping roots would alias one namespace into the other. This is
+// the defined two-root machine configuration, not a resource limit.
 pub fn ensure_distinct(
     operator: &crate::fs::root::Root,
     user: &crate::fs::root::Root,
