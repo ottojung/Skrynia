@@ -39,6 +39,10 @@ impl Fs {
     ) -> Result<(), &'static str> {
         let (kind, a) = self.target(root, old)?;
         let (other, b) = self.target(root, new)?;
+        // Rename is defined as one atomic operation within a single
+        // configured root (host renameat). Moving an entry between the
+        // two roots would be a non-atomic cross-storage copy, not a
+        // defined machine operation, so cross-token rename is rejected.
         if other != kind {
             return Err("root");
         }

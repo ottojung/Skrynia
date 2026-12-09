@@ -21,6 +21,17 @@ impl Fs {
         };
         fds.insert(Item::Dir(e))
     }
+    pub fn entry_len(
+        &self,
+        fds: &mut crate::fs::table::Table<Item>,
+        fd: crate::fs::Fd,
+    ) -> Result<Option<usize>, &'static str> {
+        match fds.get_mut(fd) {
+            Some(Item::Dir(e)) => crate::fs::dir::peek_len(e),
+            Some(_) => Err("unsupported"),
+            None => Err("badfd"),
+        }
+    }
     pub fn next_entry(
         &self,
         fds: &mut crate::fs::table::Table<Item>,

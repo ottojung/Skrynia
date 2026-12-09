@@ -20,6 +20,9 @@ pub fn rename(
     }
     let e = std::io::Error::last_os_error().raw_os_error().unwrap_or(0);
     Err(match e {
+        // Same-root renameat can still cross a host mount point inside
+        // the root; that host EXDEV failure is reported, never emulated
+        // with a copy.
         libc::EXDEV => "unsupported",
         libc::ENOENT => "missing",
         _ => "rename",

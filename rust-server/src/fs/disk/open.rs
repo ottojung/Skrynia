@@ -23,7 +23,10 @@ pub fn open_disk(
     if mode.truncate {
         flags |= libc::O_TRUNC;
     }
-    let fd = super::super::root::rel::open_rel(root.fd(), rel, flags, 0o600)?;
+    // Creation mode 0o666 is filtered by the host process umask, as in
+    // ordinary POSIX open: the kernel imposes no protection policy on
+    // files created inside the configured storage roots.
+    let fd = super::super::root::rel::open_rel(root.fd(), rel, flags, 0o666)?;
     let file = unsafe { std::fs::File::from_raw_fd(std::os::fd::IntoRawFd::into_raw_fd(fd)) };
     if !file.metadata().map_err(|_| "open")?.file_type().is_file() {
         return Err("unsupported");

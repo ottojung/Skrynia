@@ -9,9 +9,20 @@ pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
                 if let Err(e) = crate::boot::vm::host::memory::buffer(&mut c, dst, cap) {
                     return e;
                 }
-                let max = cap.min(4096);
-                let mut buf = vec![0u8; max as usize];
                 let fs = c.data().fs.clone();
+                // Size the scratch by the actual next name (peeked without
+                // consuming it), never by a kernel scratch bound. A guest
+                // capacity below the name length is a bounds error and the
+                // entry stays pending for a later call with a larger buffer.
+                let len = match fs.entry_len(&mut c.data_mut().fds, crate::fs::Fd(fd)) {
+                    Ok(Some(len)) => len,
+                    Ok(None) => return 0,
+                    Err(e) => return crate::boot::vm::host::memory::map_fs(e),
+                };
+                if len > i32::MAX as usize || cap < len as u64 {
+                    return crate::boot::vm::host::memory::E_BOUNDS;
+                }
+                let mut buf = vec![0u8; len];
                 let res = fs.next_entry(&mut c.data_mut().fds, crate::fs::Fd(fd), &mut buf);
                 let out = match res {
                     Ok(crate::fs::dir::Next::Name(n)) => n,

@@ -1,35 +1,25 @@
+// Identifiers are issued monotonically (0, 1, 2, ...) and never reused
+// within a table, so a closed handle can never alias a later live
+// resource: its slot stays empty and lookup fails as a bad descriptor.
+// The only capacity bound is the i32 representational range of the ABI
+// identifier itself; there is no separate slot or generation policy.
 use super::handle::Fd;
 
-pub(super) const MAX_FDS: usize = 1 << 16;
-
-pub(super) enum Slot<T> {
-    Retired,
-    Free { next: Option<usize>, tag: u32 },
-    Live { tag: u32, val: T },
-}
-
 pub struct Table<T> {
-    pub(super) slots: Vec<Slot<T>>,
-    pub(super) free: Option<usize>,
+    pub(super) slots: Vec<Option<T>>,
 }
 
 impl<T> Table<T> {
     pub fn new() -> Self {
-        Self {
-            slots: Vec::new(),
-            free: None,
-        }
+        Self { slots: Vec::new() }
     }
     pub fn insert(&mut self, val: T) -> Result<Fd, &'static str> {
-        if let Some(i) = self.free {
-            return Ok(self.reuse(i, val));
-        }
         let i = self.slots.len();
-        if i >= MAX_FDS {
+        if i > i32::MAX as usize {
             return Err("limit");
         }
-        self.slots.push(Slot::Live { tag: 1, val });
-        Ok(Fd::new(i as u32, 1))
+        self.slots.push(Some(val));
+        Ok(Fd(i as i32))
     }
 }
 

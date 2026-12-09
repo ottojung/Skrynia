@@ -1,29 +1,13 @@
 use super::handle::Fd;
-use super::store::{Slot, Table};
+use super::store::Table;
 
 impl<T> Table<T> {
     pub fn remove(&mut self, fd: Fd) -> Option<T> {
-        let i = fd.idx();
-        let tag = match self.slots.get(i) {
-            Some(Slot::Live { tag, .. }) if *tag == fd.tag() => *tag,
-            _ => return None,
-        };
-        // Never wrap a generation or encode a valid descriptor as an error.
-        let reusable = tag < 0x7fff;
-        let slot = if reusable {
-            Slot::Free {
-                next: self.free,
-                tag: tag + 1,
-            }
-        } else {
-            Slot::Retired
-        };
-        let Slot::Live { val, .. } = std::mem::replace(&mut self.slots[i], slot) else {
-            unreachable!()
-        };
-        if reusable {
-            self.free = Some(i);
+        if fd.0 < 0 {
+            return None;
         }
-        Some(val)
+        // Taking the value leaves the slot empty: closing an already
+        // closed or never-issued identifier fails without side effects.
+        self.slots.get_mut(fd.0 as usize).and_then(Option::take)
     }
 }
