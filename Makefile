@@ -24,3 +24,5 @@ source-check:
 	  echo 'Obsolete native object-store/API sources are forbidden'; exit 1; fi
 	@if git grep -n -E '(/grants/|/store/|rootIssuerToken|X-Skrynia-If-SHA256|SKRYNIA_URL)' -- README.md docs rust-server/src rust-server/tests 2>/dev/null; then \
 	  echo 'Obsolete native object-store protocol references are forbidden'; exit 1; fi
+	@if git grep -n -E 'SKRYNIA_(MAX_REQUEST_BYTES|INPUT_INACTIVITY_SECS|REQUEST_TOTAL_SECS|RESPONSE_TOTAL_SECS|COMPILE_WORKER)|MAX_COMPILE_(MS|CPU_SECS|WALL_MS|QUEUE_MS)|MAX_MODULE_BYTES|MAX_RELATIVE_PATH_BYTES|RLIMIT_(CPU|AS)|\.consume_fuel\(true\)|\.epoch_interruption\(true\)' -- rust-server/src 2>/dev/null; then \
+	  echo 'Native resource policy is forbidden; see docs/intent-records/userland-resource-metering.md'; exit 1; fi
