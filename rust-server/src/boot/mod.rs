@@ -1,6 +1,6 @@
 mod ancestry;
 mod distinct;
-pub(crate) mod engine;
+mod engine;
 mod exec;
 mod kernel_api;
 mod pipe;

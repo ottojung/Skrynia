@@ -1,34 +1,21 @@
 use std::time::Duration;
 
-// One host-memory bound for a single HTTP/1 header block, from which every
-// Hyper cap below is derived. Hyper 1.12 preallocates its per-request header
-// slots before parsing: 64 bytes per permitted header (a 32-byte
-// httparse::Header plus a 32-byte HeaderIndices), so a count taken from a
-// representational maximum would request an allocation no host can satisfy
-// for a one-byte request. Deriving the count so the slot allocation itself
-// never exceeds the wire budget bounds both allocations by one value.
-// No Timer is installed
-// (TokioExecutor is an executor only) and header_read_timeout(None) is set
-// explicitly, so no header-read deadline exists even if a timer is ever
-// added. These are diagnosed host-memory bounds of this parser design,
-// documented in docs/v3/target-abi.md; they are not the 100-header /
-// ~408 KiB dependency defaults axum::serve used to impose. Hyper-util's
-// auto builder exposes no max_header_size, so chunked trailers keep
-// Hyper's 16 KiB trailer default and a header block that arrives complete
-// in one read rests on the same buffer strategy; both residuals are
-// recorded in docs/v3/target-abi.md rather than hidden.
-const HEADER_WIRE_BYTES: usize = 16 * 1024 * 1024;
-const HEADER_SLOT_BYTES: usize = 64;
-const MAX_HEADERS: usize = HEADER_WIRE_BYTES / HEADER_SLOT_BYTES;
+// Hyper 1.12 reserves one HeaderMap entry per parsed field before insertion.
+// http 1.5 has 2^15 raw slots and a 3/4 usable load factor. Asking Hyper to
+// parse more fields can panic in HeaderMap::reserve instead of returning a
+// parse error. This is the pinned parser's representational constraint, not
+// a wire-size budget. A future parser with fallible, dynamic insertion can
+// also represent more repeated names.
+pub(super) const HEADER_MAP_CAPACITY: usize = (1 << 15) * 3 / 4;
 
-pub(super) fn builder() -> hyper_util::server::conn::auto::Builder<hyper_util::rt::TokioExecutor> {
-    let mut builder =
-        hyper_util::server::conn::auto::Builder::new(hyper_util::rt::TokioExecutor::new());
+pub(super) fn builder() -> hyper::server::conn::http1::Builder {
+    let mut builder = hyper::server::conn::http1::Builder::new();
     builder
-        .http1()
         .header_read_timeout(None)
-        .max_headers(MAX_HEADERS)
-        .max_buf_size(HEADER_WIRE_BYTES);
+        .max_headers(HEADER_MAP_CAPACITY)
+        .max_header_size(isize::MAX as usize)
+        .max_buf_size(isize::MAX as usize)
+        .writev(true);
     builder
 }
 

@@ -6,9 +6,8 @@ use axum::{
 use libskrynia::http;
 use tower::ServiceExt;
 
-// Each recursion level keeps at least a native frame on the wasm stack;
-// depth 1048576 therefore consumes multiple MiB, far beyond Wasmtime's
-// former 512 KiB default guard and far below the derived guard.
+// Both native and HTTP entry points must execute under the same engine
+// semantics, including failure from an exhausted engine stack.
 fn deep_root(depth: i32) -> Vec<u8> {
     let mut sets = String::new();
     let mut sum = String::from("(i64.const 0)");
@@ -33,13 +32,15 @@ fn deep_root(depth: i32) -> Vec<u8> {
     wat::parse_str(&text).unwrap()
 }
 
-async fn status(depth: i32, name: &str) -> StatusCode {
-    let app = http::router(kernel_with_wasm(name, &deep_root(depth)));
-    let req = Request::post("/").body(Body::empty()).unwrap();
-    app.oneshot(req).await.unwrap().status()
-}
-
 #[tokio::test]
-async fn wasm_stack_beyond_former_dependency_default_executes_on_worker() {
-    assert_eq!(status(1048576, "skrynia-deep-stack").await, StatusCode::OK);
+async fn deep_recursion_has_the_same_result_for_native_and_http_entry() {
+    let kernel = kernel_with_wasm("skrynia-deep-stack", &deep_root(1048576));
+    let expected = if kernel.invoke(&[]).is_ok() {
+        StatusCode::OK
+    } else {
+        StatusCode::INTERNAL_SERVER_ERROR
+    };
+    let app = http::router(kernel);
+    let req = Request::post("/").body(Body::empty()).unwrap();
+    assert_eq!(app.oneshot(req).await.unwrap().status(), expected);
 }

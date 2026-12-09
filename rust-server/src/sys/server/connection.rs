@@ -12,7 +12,7 @@ pub(super) async fn serve(
     });
     let service = hyper_util::service::TowerToHyperService::new(tower);
     let builder = super::transport::builder();
-    let mut connection = Box::pin(builder.serve_connection_with_upgrades(io, service));
+    let mut connection = Box::pin(builder.serve_connection(io, service).with_upgrades());
     let mut closed = Box::pin(signal.closed().fuse());
     loop {
         tokio::select! {
