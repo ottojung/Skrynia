@@ -20,6 +20,16 @@ The implementation must fit in a maintainer's head. Prefer small explicit module
 - Keep dependencies minimal. Prefer standard-library facilities.
 - Before committing, run the test suite and ensure it passes.
 
+## Kernel Policy Boundary
+
+The founder requirement `docs/intent-records/userland-resource-metering.md`
+applies to every native execution path and dependency configuration. Reject
+new artificial resource/security policy limits, including when called
+host-safety guards or practical ceilings. Actual host/hardware/ABI bounds
+and correct machine semantics remain. Review changes for implicit defaults,
+not just named constants; no new restriction without an explicit founder
+change to the intent. Do not add performance work.
+
 ## Testing Requirements
 
 - All tests run with a single command: `make test`

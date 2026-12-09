@@ -1,14 +1,14 @@
 $id-6212596314252106
-title: High-performance Rust server
+title: Generic Rust execution kernel
 date: 2026/11/12
 source: @ottojung
 kind: requirement
 superseded-in-part: 2026/11/30 by $id-20261130-rust-server-perf-supersession (performance framing/goal only; requirements below remain)
 
-Skrynia's generic HTTP transport and WASM execution kernel shall be implemented exclusively in Rust. Preserve filesystem durability and privilege-boundary semantics. An invalid root WASM, unsafe path or host I/O failure must fail closed. Application-level persistent schemas, journals and recovery belong to userland programs, not the native kernel. The kernel must pass transport, filesystem, sandbox, crash and concurrency qualification.
+Skrynia's generic HTTP transport and WASM execution kernel shall be implemented exclusively in Rust. Preserve filesystem durability and defined machine semantics. Report invalid WASM, invalid API operands and actual host I/O failures correctly. Do not enforce discretionary security or resource policies; see userland-resource-metering.md. Application-level persistent schemas, journals and recovery belong to userland programs, not the native kernel. The kernel must pass transport, filesystem, execution, crash and concurrency qualification.
 
 $id-0381283944881954
-title: Rust source quality and verified throughput
+title: Rust source quality
 date: 2026/11/12
 source: @ottojung
 kind: requirement
@@ -21,7 +21,7 @@ title: Filesystem-aware complexity and resource accounting
 date: 2026/11/16
 source: @ottojung
 kind: requirement
-superseded-in-part: 2026/11/30 by $id-20261130-rust-server-perf-supersession (benchmark/performance-target clauses only; filesystem-aware analysis, durability, sandbox safety, and userland-metering boundaries remain)
+superseded-in-part: 2026/11/30 by $id-20261130-rust-server-perf-supersession (benchmark/performance-target clauses only; filesystem-aware analysis, durability, machine correctness, and userland policy boundaries remain)
 
 Analyze the actual generic WASM kernel using a filesystem-aware resource
 model. Count CPU, peak RAM, live/peak disk, file operations, kernel VM work,
@@ -34,7 +34,7 @@ engineering analysis requirements, not a mandate for native per-program resource
 accounting or execution limits. Runtime metering is outside the kernel
 contract; see userland-resource-metering.md. Do not add application object, grant,
 notification, or quota semantics to the native kernel in pursuit of an
-optimization. Preserve durability and sandbox safety.
+optimization. Preserve durability and machine correctness.
 
 $id-4160689473985217
 title: Operator-extensible kernel syscalls
@@ -75,11 +75,11 @@ requirements; unmodified default rustfmt; strict Clippy correctness, suspicious,
 performance, and complexity checks (the Clippy `perf` category is static
 code-quality lint, not a benchmark or performance goal); not blocking
 asynchronous executor workers with durable filesystem work; filesystem
-durability and privilege-boundary semantics; fail-closed invalid root
-WASM/unsafe path/host I/O; userland-owned application persistent schemas,
-journals, and recovery; transport/filesystem/sandbox/crash/concurrency
+durability and machine semantics; correct handling of invalid root
+WASM/invalid operands/host I/O; userland-owned application persistent schemas,
+journals, and recovery; transport/filesystem/execution/crash/concurrency
 qualification; filesystem-aware resource analysis assumptions and
-durability/sandbox-safety constraints; no native per-program resource accounting
+durability/machine-correctness requirements; no native per-program resource accounting
 or execution limits mandate; runtime metering is outside the kernel contract;
 and named FFI/syscall equivalence/design requirements, including
 semantics-preserving optimizations and same syscall names, values, and

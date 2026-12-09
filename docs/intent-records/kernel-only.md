@@ -6,8 +6,9 @@ kind: requirement
 
 Skrynia's native Rust server is only a generic WebAssembly execution
 kernel with a single opaque transport entrypoint, POST /. It receives a
-separately operator-supplied root WASM and supplies generic, confined
-VM, filesystem, RAM, time, randomness and execution primitives. It must not
+separately operator-supplied root WASM and supplies generic VM, virtual filesystem, RAM, time, randomness and execution
+primitives. It enforces no discretionary security or resource policy; see
+userland-resource-metering.md. It must not
 implement HTTP object CRUD methods, application routes, grants, quotas,
 subscriptions, Web Push, storage schemas, registered applications or
 application authorization.

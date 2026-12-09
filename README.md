@@ -18,7 +18,10 @@ function. Fixed ABI 3.1 imports use `skrynia_v3_1`. All buffer addresses and len
 refer to the caller's exported linear memory and use 64-bit integers.
 Shared RAM is accessed explicitly through descriptors; scalar-only programs
 need no memory. Allocation, application policy, metering and
-execution budgets belong to software running on the kernel.
+execution budgets and all program security/resource policy belong to software
+running on the kernel. The native implementation must not impose additional
+limits beyond actual host/hardware and ABI representational boundaries; see
+[the intent record](docs/intent-records/userland-resource-metering.md).
 
 The root can also import named operator-provided functions in namespace
 `syscall`, with ordered arbitrary integer signatures. The reference server
