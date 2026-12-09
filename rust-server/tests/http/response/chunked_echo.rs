@@ -12,9 +12,9 @@ use tower::ServiceExt;
 const ECHO: &str = include_str!("../../../test-fixtures/d2_echo.wat");
 
 #[tokio::test]
-async fn normal_chunked_streaming_control() {
+async fn chunked_streaming_echoes_the_body() {
     let wasm = wat::parse_str(ECHO).unwrap();
-    let app = http::router(kernel_with_wasm("v3-d2-stream-control", &wasm));
+    let app = http::router(kernel_with_wasm("v3-chunked-echo", &wasm));
     let parts: Vec<Result<Bytes, io::Error>> = vec![
         Ok(Bytes::from_static(b"ab")),
         Ok(Bytes::from_static(b"cde")),

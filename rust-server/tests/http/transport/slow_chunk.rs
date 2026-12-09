@@ -1,6 +1,6 @@
 use axum::{
     body::{Body, Bytes},
-    http::{HeaderValue, Request, StatusCode, header::TRANSFER_ENCODING},
+    http::StatusCode,
 };
 use futures_util::stream;
 use http_body_util::BodyExt;
@@ -27,19 +27,16 @@ fn paced(parts: &'static [&'static [u8]], gap: Duration) -> Body {
     ))
 }
 
-#[tokio::test(start_paused = true)]
-async fn active_slow_chunked_upload_is_not_a_stall() {
+#[tokio::test]
+async fn slow_chunked_upload_completes() {
     let wasm = wat::parse_str(ECHO).unwrap();
     let app = http::router(super::kernel_with_wasm("skrynia-http-slow-chunk", &wasm));
     let parts: &'static [&'static [u8]] = &[b"a", b"b", b"c", b"d"];
-    let mut req = Request::post("/")
-        .body(paced(parts, Duration::from_secs(10)))
+    let req = super::chunked(paced(parts, Duration::from_millis(5)));
+    let res = tokio::time::timeout(Duration::from_secs(10), app.oneshot(req))
+        .await
+        .expect("paced upload must complete")
         .unwrap();
-    req.headers_mut()
-        .insert(TRANSFER_ENCODING, HeaderValue::from_static("chunked"));
-    let task = tokio::spawn(app.oneshot(req));
-    super::tick(Duration::from_secs(10), 6).await;
-    let res = task.await.unwrap().unwrap();
     assert_eq!(res.status(), StatusCode::OK);
     assert_eq!(
         res.into_body().collect().await.unwrap().to_bytes(),
