@@ -2,22 +2,23 @@ use super::*;
 use tokio::time::Duration;
 
 #[tokio::test]
-async fn full_response_queue_cannot_hold_a_worker_beyond_deadline() {
+async fn full_response_queue_blocks_the_worker_until_drained() {
     let (tx, mut rx) = mpsc::channel(1);
     tx.try_send(Ok(Bytes::from_static(b"first"))).unwrap();
-    let deadline = Instant::now() + Duration::from_millis(50);
     let worker = tokio::task::spawn_blocking(move || {
-        let mut out = Output(tx, deadline);
+        let mut out = Output(tx);
         out.write(b"blocked")
     });
-    let error = tokio::time::timeout(Duration::from_secs(2), worker)
-        .await
-        .expect("a blocked sender must wake without receiver activity")
-        .unwrap()
-        .unwrap_err();
-    assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+    tokio::time::sleep(Duration::from_millis(20)).await;
+    assert!(!worker.is_finished(), "full queue must apply backpressure");
     assert_eq!(rx.recv().await.unwrap().unwrap(), b"first"[..]);
-    assert!(rx.recv().await.is_none());
+    let written = tokio::time::timeout(Duration::from_secs(1), worker)
+        .await
+        .expect("draining the queue must release the worker")
+        .unwrap()
+        .unwrap();
+    assert_eq!(written, b"blocked".len());
+    assert_eq!(rx.recv().await.unwrap().unwrap(), b"blocked"[..]);
 }
 
 #[test]
@@ -37,12 +38,7 @@ async fn batching_preserves_first_chunk_order_and_terminal_error() {
     }
     terminal.send(Err(io::Error::other("terminal")));
     drop(tx);
-    let mut stream = body(
-        Bytes::from_static(b"a"),
-        rx,
-        Instant::now() + Duration::from_secs(1),
-    )
-    .into_data_stream();
+    let mut stream = body(Bytes::from_static(b"a"), rx).into_data_stream();
     assert_eq!(stream.next().await.unwrap().unwrap(), b"a"[..]);
     assert_eq!(stream.next().await.unwrap().unwrap(), b"bcd"[..]);
     assert!(stream.next().await.unwrap().is_err());

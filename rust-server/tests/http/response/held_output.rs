@@ -21,28 +21,25 @@ const BIG: &str = r#"(module
     (i32.const 0)))"#;
 
 #[tokio::test]
-async fn unread_responses_do_not_starve_admission_forever() {
+async fn held_unread_responses_do_not_block_a_new_request() {
     let wasm = wat::parse_str(BIG).unwrap();
-    let app = http::router(kernel_with_wasm("v3-d1-permit", &wasm));
+    let app = http::router(kernel_with_wasm("v3-held-output", &wasm));
     let mut held = Vec::new();
-    for _ in 0..16 {
+    for _ in 0..17 {
         let req = Request::post("/").body(Body::from("x")).unwrap();
         let res = app.clone().oneshot(req).await.unwrap();
         assert_eq!(res.status(), StatusCode::OK);
         held.push(res);
     }
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    let denied = app
-        .clone()
-        .oneshot(Request::post("/").body(Body::empty()).unwrap())
-        .await
-        .unwrap();
-    assert_eq!(denied.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let accepted = tokio::time::timeout(
+        Duration::from_secs(2),
+        app.clone()
+            .oneshot(Request::post("/").body(Body::empty()).unwrap()),
+    )
+    .await
+    .expect("a new request must be accepted while responses are held")
+    .unwrap();
+    assert_eq!(accepted.status(), StatusCode::OK);
     drop(held);
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    let ok = app
-        .oneshot(Request::post("/").body(Body::from("x")).unwrap())
-        .await
-        .unwrap();
-    assert_eq!(ok.status(), StatusCode::OK);
+    drop(accepted);
 }

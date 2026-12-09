@@ -24,12 +24,9 @@ application operations.
 Each request creates a fresh root instance and an independent descriptor
 table. The kernel supplies a read-only input stream and write-only output
 stream. Input is pulled incrementally through bounded transport buffers; it
-is not copied into global RAM or WASM memory. For `Transfer-Encoding: chunked`
-requests the transport completes a bounded preflight of the entire request
-body (size, per-chunk inactivity and total deadline) before starting the root,
-so an oversized or broken chunked stream cannot be masked by early root output;
-this is the documented exception to incremental input delivery. Known-length
-bodies remain duplex, with output available before request EOF. Output bytes are streamed
+is not copied into global RAM or WASM memory. Known-length and
+`Transfer-Encoding: chunked` bodies use the same ordinary streaming path,
+with output available before request EOF. Output bytes are streamed
 incrementally, with bounded backpressure. The root may explicitly close
 either descriptor; all request-local descriptors are released when the
 invocation finishes.
@@ -42,19 +39,10 @@ an error, not fabricated EOF. Neither an uncertain effect nor partial output
 is retried by the kernel. Application-level failures are userland response
 bytes, not kernel routing decisions.
 
-The reference transport admits 16 concurrent execution requests and rejects
-new requests with 503 while no permit is available. It bounds request bytes
-(`SKRYNIA_MAX_REQUEST_BYTES`, default 16 MiB) and transport inactivity/total
-times (`SKRYNIA_INPUT_INACTIVITY_SECS`, `SKRYNIA_REQUEST_TOTAL_SECS`,
-`SKRYNIA_RESPONSE_TOTAL_SECS`). `SKRYNIA_REQUEST_TOTAL_SECS` is the absolute
-deadline for request-body intake, including the chunked preflight;
-`SKRYNIA_RESPONSE_TOTAL_SECS` is the absolute deadline for output, measured
-from request arrival. These are transport protections, not
-instruction metering or a guarantee that unrestricted native WASM terminates.
-At the response deadline the transport ends the HTTP first-chunk wait and
-response body stream, while the execution worker keeps its admission permit
-until it truly exits. An oversized request is rejected with 413; a transport
-error is not EOF.
+The reference transport imposes no admission limit, request-byte limit or
+input, response or queue deadline. A transport error is not EOF: before
+response commitment it produces an error status, and after commitment it
+terminates the body stream, preserving partial output already produced.
 
 ## Memory and execution boundary
 
