@@ -1,5 +1,4 @@
 mod adapter;
-mod bounds;
 mod compile;
 mod desc;
 mod desc_wrap;

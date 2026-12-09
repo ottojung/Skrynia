@@ -13,7 +13,6 @@ impl super::Vm {
             ram,
             fds: crate::fs::table::Table::new(),
             cache,
-            depth: 0,
         }
     }
 }

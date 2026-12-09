@@ -14,9 +14,6 @@ pub fn run_optimized(
 fn launch(
     configure: impl FnOnce() -> Result<super::extensions::Syscalls, Box<dyn std::error::Error>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    if std::env::args().nth(1).as_deref() == Some("--compile-worker") {
-        crate::boot::vm::compile::worker_main();
-    }
     let syscalls = configure()?;
     tokio::runtime::Runtime::new()?.block_on(serve(syscalls))
 }

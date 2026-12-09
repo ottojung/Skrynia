@@ -10,9 +10,6 @@ pub fn eval(
     arg0: i32,
     arg1: i32,
 ) -> i64 {
-    if c.data().depth >= 32 {
-        return -5;
-    }
     if function < -1 || (function == -1 && (arg0 != 0 || arg1 != 0)) {
         return ERR_INVAL;
     }
@@ -40,8 +37,5 @@ pub fn eval(
         Err(e) => return e,
     };
     // Context handles are reserved in the current ABI, not injected into imports.
-    c.data_mut().depth += 1;
-    let result = super::entry::execute(c, &module, binding, selected, exported_start);
-    c.data_mut().depth -= 1;
-    result
+    super::entry::execute(c, &module, binding, selected, exported_start)
 }
