@@ -239,7 +239,11 @@ Store and engine identities are host-sized counters that fail on exhaustion
 instead of wrapping and aliasing an earlier identity. These are
 representation choices, not additional limits required by the native machine
 ABI or physical hardware. Wasm module index spaces and section lengths
-themselves are `u32`.
+themselves are `u32`. Function counts are checked against `u32::MAX` rather
+than against the `2^32` values the index field can encode, so a module that
+uses the final function index `u32::MAX` is conservatively rejected. That
+off-by-one is a representation bound of the validator and engine, not a
+kernel-selected quota.
 The WebAssembly table-size count is bounded by the unsigned value of its
 address type (2^32 - 1 or 2^64 - 1 elements), not by the byte capacity of
 linear memory. This is a machine semantic, not discretionary resource
