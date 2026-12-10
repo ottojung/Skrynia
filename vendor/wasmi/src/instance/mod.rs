@@ -46,7 +46,7 @@ define_handle! {
     ///
     /// Instances are owned by a [`Store`](crate::Store).
     /// Create new instances using [`Linker::instantiate_and_start`](crate::Linker::instantiate_and_start).
-    struct Instance(u32, Stored) => InstanceEntity;
+    struct Instance(usize, Stored) => InstanceEntity;
 }
 
 impl Instance {

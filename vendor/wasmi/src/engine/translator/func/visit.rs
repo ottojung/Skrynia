@@ -561,12 +561,13 @@ impl<'a> VisitOperator<'a> for FuncTranslator {
                 _ => Op::global_set_u64_s(global_addr, value),
             },
             ResolvedOperand::Immediate(value) => match ty {
-                | ValType::I32 | ValType::F32 | ValType::FuncRef | ValType::ExternRef => {
+                | ValType::I32 | ValType::F32 => {
                     Op::global_set_u32_i(global_addr, u32::from(value))
                 }
-                | ValType::I64 | ValType::F64 => {
-                    Op::global_set_u64_i(global_addr, u64::from(value))
-                }
+                | ValType::I64
+                | ValType::F64
+                | ValType::FuncRef
+                | ValType::ExternRef => Op::global_set_u64_i(global_addr, u64::from(value)),
                 #[cfg(feature = "simd")]
                 | ValType::V128 => {
                     let temp_result = input.temp_slots().head();
@@ -1584,9 +1585,10 @@ impl<'a> VisitOperator<'a> for FuncTranslator {
     #[inline(never)]
     fn visit_ref_is_null(&mut self) -> Self::Output {
         bail_unreachable!(self);
-        // Note: `funcref` and `externref` both serialize to `RawValue`
-        //       as `u32` so we can forward to `i32.eqz` translation for
-        //       `ref.is_null` via reinterpretation of the value's type.
+        // Note: `funcref` and `externref` both live in the integer register
+        //       and their raw payload is zero exactly for null, so we can
+        //       forward to `i32.eqz` translation for `ref.is_null` via
+        //       reinterpretation of the value's type.
         let input = self.stack.peek(0);
         if let Operand::Immediate(input) = input {
             _ = self.stack.pop();
@@ -1650,8 +1652,7 @@ impl<'a> VisitOperator<'a> for FuncTranslator {
         let index = self.resolve_operand_as_index32_or_copy(index, index_ty)?;
         let value = self
             .resolve_operand::<TypedRawRef>(value)?
-            .map(|r| r.raw())
-            .map(u32::from);
+            .map(|r| usize::from(r.raw()) as u64);
         let instr = match (index, value) {
             (Opd::Reg(_), Opd::Slot(value)) => Op::table_set_rs(table_addr, value),
             (Opd::Reg(_), Opd::Immediate(value)) => Op::table_set_ri(table_addr, value),

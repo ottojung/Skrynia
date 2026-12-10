@@ -978,8 +978,8 @@ macro_rules! impl_table_set {
                     let crate::ir::decode::$op { table, index, value } = unsafe { args.decode_op() };
                     let table = args.fetch_table(store, table);
                     let index = $ext(args.get(index));
-                    let value: u32 = args.get(value);
-                    if let Err(TableError::SetOutOfBounds) = table.set_raw(index, RawRef::from(value)) {
+                    let value: u64 = args.get(value);
+                    if let Err(TableError::SetOutOfBounds) = table.set_raw(index, RawRef::from(value as usize)) {
                         trap!(TrapCode::TableOutOfBounds)
                     };
                     dispatch!(store, args)

@@ -208,7 +208,7 @@ impl ExternRefEntity {
 
 define_handle! {
     /// Represents an opaque reference to any data within WebAssembly.
-    struct ExternRef(NonZero<u32>, Stored) => ExternRefEntity;
+    struct ExternRef(NonZero<usize>, Stored) => ExternRefEntity;
 }
 
 impl ExternRef {
@@ -235,13 +235,11 @@ impl ExternRef {
 
 #[test]
 fn externref_sizeof() {
-    // These assertions are important in order to convert `FuncRef`
-    // from and to 64-bit `RawValue` instances.
-    //
-    // The following equation must be true:
-    //     size_of(ExternRef) == size_of(ExternObject) == size_of(RawValue)
+    // A store-local reference handle carries a host-sized store identity and
+    // a host-sized arena key. Its raw payload is converted to `RawValue`
+    // separately through `RawRef`.
     use core::mem::size_of;
-    assert_eq!(size_of::<ExternRef>(), size_of::<u64>());
+    assert_eq!(size_of::<ExternRef>(), 2 * size_of::<usize>());
     assert_eq!(size_of::<ExternRef>(), size_of::<ExternRef>());
 }
 
@@ -256,15 +254,26 @@ fn externref_null_to_zero() {
 
 #[test]
 fn funcref_sizeof() {
-    // These assertions are important in order to convert `FuncRef`
-    // from and to 64-bit `RawValue` instances.
-    //
-    // The following equation must be true:
-    //     size_of(Func) == size_of(RawValue) == size_of(FuncRef)
+    // A store-local reference handle carries a host-sized store identity and
+    // a host-sized arena key. Its raw payload is converted to `RawValue`
+    // separately through `RawRef`.
     use crate::Func;
     use core::mem::size_of;
-    assert_eq!(size_of::<Func>(), size_of::<u64>());
+    assert_eq!(size_of::<Func>(), 2 * size_of::<usize>());
     assert_eq!(size_of::<Func>(), size_of::<Nullable<Func>>());
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn funcref_raw_parts_above_u32_roundtrip_and_keep_owner() {
+    use crate::Store;
+    let store = <Store<()>>::default();
+    let other = <Store<()>>::default();
+    let bits = NonZero::new((u32::MAX as usize) + 1).unwrap();
+    let value = <Nullable<Func>>::from_raw_parts(RawRef::from(bits.get()), &store);
+    assert_eq!(value.unwrap_raw(&store), Some(RawRef::from(bits.get())));
+    assert_eq!(value.unwrap_raw(&other), None);
+    assert!(<Nullable<Func>>::from_raw_parts(RawRef::null(), &store).is_null());
 }
 
 #[test]
@@ -290,7 +299,7 @@ macro_rules! impl_conversions {
                 }
 
                 #[doc = concat!("Create a [`", stringify!($reftype), "`] from its raw parts.")]
-                pub(crate) fn from_raw_parts(value: NonZero<u32>, store: impl AsStoreId) -> Self {
+                pub(crate) fn from_raw_parts(value: NonZero<usize>, store: impl AsStoreId) -> Self {
                     let raw_handle = <RawHandle<$reftype>>::new(value);
                     <$reftype as $crate::Handle>::from_raw(store.wrap(raw_handle))
                 }
@@ -302,14 +311,14 @@ macro_rules! impl_conversions {
                 /// Otherwise returns `None`.
                 pub(crate) fn unwrap_raw(&self, store: impl AsStoreId) -> Option<RawRef> {
                     match self {
-                        Self::Null => Some(RawRef::from(0_u32)),
+                        Self::Null => Some(RawRef::null()),
                         Self::Val(value) => <$reftype>::unwrap_raw(value, store),
                     }
                 }
 
                 #[doc = concat!("Create a [`Nullable<", stringify!($reftype), ">`] from its raw parts.")]
                 pub(crate) fn from_raw_parts(val: RawRef, store: impl AsStoreId) -> Self {
-                    match <NonZero<u32>>::new(u32::from(val)) {
+                    match <NonZero<usize>>::new(usize::from(val)) {
                         Some(value) => Self::Val(<$reftype>::from_raw_parts(value, store)),
                         None => Self::Null,
                     }

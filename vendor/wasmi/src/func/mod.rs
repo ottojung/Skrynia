@@ -345,7 +345,7 @@ impl<T> Clone for TrampolineEntity<T> {
 
 define_handle! {
     /// A Wasm or host function reference.
-    struct Func(NonZero<u32>, Stored) => FuncEntity;
+    struct Func(NonZero<usize>, Stored) => FuncEntity;
 }
 
 impl Func {

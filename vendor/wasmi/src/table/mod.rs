@@ -15,7 +15,7 @@ mod ty;
 
 define_handle! {
     /// A Wasm table reference.
-    struct Table(u32, Stored) => CoreTable;
+    struct Table(usize, Stored) => CoreTable;
 }
 
 impl Table {

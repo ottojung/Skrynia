@@ -68,12 +68,13 @@ use crate::{
     FuncType,
     StoreContextMut,
     module::{FuncIdx, ModuleHeader},
+    store::next_id,
 };
 use alloc::{
     sync::{Arc, Weak},
     vec::Vec,
 };
-use core::sync::atomic::{AtomicUsize, Ordering};
+use core::sync::atomic::AtomicUsize;
 use spin::{Mutex, RwLock};
 #[cfg(feature = "validate")]
 use wasmparser::FuncValidatorAllocations;
@@ -91,16 +92,17 @@ use crate::Store;
 ///
 /// # Note
 ///
-/// Used to protect against invalid entity indices.
+/// Used to protect against invalid entity indices. The identifier is
+/// host-sized and its counter never wraps around.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub struct EngineId(usize);
 
 impl EngineId {
     /// Returns a new unique [`EngineId`].
     fn new() -> Self {
-        /// A static store index counter.
-        static CURRENT_STORE_IDX: AtomicUsize = AtomicUsize::new(0);
-        let next_idx = CURRENT_STORE_IDX.fetch_add(1, Ordering::AcqRel);
+        /// A static engine index counter.
+        static CURRENT_ENGINE_IDX: AtomicUsize = AtomicUsize::new(0);
+        let next_idx = next_id(&CURRENT_ENGINE_IDX).expect("engine identifier space exhausted");
         Self(next_idx)
     }
 
@@ -836,5 +838,19 @@ impl EngineInner {
     /// Recycles the given [`Stack`].
     fn recycle_stack(&self, stack: Stack) {
         self.stacks.lock().recycle(stack)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn boundary_engine_ids_keep_ownership_distinct() {
+        let low = EngineId(0);
+        let high = EngineId(usize::MAX);
+        let owned = high.wrap(7_u32);
+        assert_eq!(high.unwrap(owned), Some(7));
+        assert_eq!(low.unwrap(owned), None);
     }
 }

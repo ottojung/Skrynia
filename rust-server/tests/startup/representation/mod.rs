@@ -6,6 +6,7 @@ mod handles;
 mod instance_layout;
 mod locals;
 mod memories;
+mod references;
 mod type_complexity;
 
 use libskrynia::boot::Kernel;

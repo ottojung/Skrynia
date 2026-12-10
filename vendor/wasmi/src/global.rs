@@ -13,7 +13,7 @@ use crate::{
 
 define_handle! {
     /// A Wasm global variable reference.
-    struct Global(u32, Stored) => CoreGlobal;
+    struct Global(usize, Stored) => CoreGlobal;
 }
 
 impl Global {

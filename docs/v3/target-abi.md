@@ -219,11 +219,14 @@ unsupported component model.
 The engine instance-handle layout concatenates independent module index
 spaces, so its aggregate offsets and the IR address operands that carry them
 are host `usize` values, while each module index space and its lookup index
-remain `u32`. Store-local reference handles retain their existing `u32`
-representation; that is a residual engine constraint, not an additional
-limit required by the native machine ABI or physical hardware, and is subject
-to the same intent-record review. Wasm module index spaces and section
-lengths themselves are `u32`.
+remain `u32`. Store-local reference handles and their raw `funcref`/`externref`
+payloads use the host `usize` representation, so the null sentinel and the
+full arena key survive table, element, global and executor cell roundtrips.
+Store and engine identities are host-sized counters that fail on exhaustion
+instead of wrapping and aliasing an earlier identity. These are
+representation choices, not additional limits required by the native machine
+ABI or physical hardware. Wasm module index spaces and section lengths
+themselves are `u32`.
 The WebAssembly table-size count is bounded by the unsigned value of its
 address type (2^32 - 1 or 2^64 - 1 elements), not by the byte capacity of
 linear memory. This is a machine semantic, not discretionary resource

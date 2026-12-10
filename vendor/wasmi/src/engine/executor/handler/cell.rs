@@ -53,7 +53,7 @@ impl_from_for_cell! {
     F32 = |v| u64::from(F32::to_bits(v)),
     f64 = f64::to_bits,
     F64 = F64::to_bits,
-    RawRef = u32::from,
+    RawRef = |v| usize::from(v) as u64,
 }
 
 macro_rules! impl_into_for_cell {
@@ -81,7 +81,7 @@ impl_into_for_cell! {
     F32 = |v| F32::from_bits(v as _),
     f64 = f64::from_bits,
     F64 = F64::from_bits,
-    RawRef = |v| RawRef::from(v as u32),
+    RawRef = |v| RawRef::from(v as usize),
     ShiftAmount = |v| ShiftAmount::from(v as u8),
 }
 
@@ -148,7 +148,7 @@ macro_rules! impl_lower_and_lift_for_refs {
                     let Some(value) = store.unwrap(self.as_raw()) else {
                         return Err(CellError::StoreOwnerMismatch);
                     };
-                    value.raw().get().store_to_cells(cells)
+                    (value.raw().get() as u64).store_to_cells(cells)
                 }
             }
 
@@ -672,6 +672,17 @@ mod tests {
             }
         }
         true
+    }
+
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn raw_ref_cell_roundtrip_above_u32() {
+        let value = RawRef::from((u32::MAX as usize) + 1);
+        let mut cells = [Cell::default(); 1];
+        value.store_to_cells(&mut &mut cells[..]).unwrap();
+        let loaded =
+            <RawRef as LoadFromCellsByValue>::load_from_cells_by_value(&mut &cells[..]).unwrap();
+        assert_eq!(usize::from(loaded), usize::from(value));
     }
 
     #[test]
