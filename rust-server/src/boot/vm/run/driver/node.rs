@@ -14,7 +14,7 @@ pub enum Kind {
 
 pub struct Node {
     pub frame: Frame,
-    pub handle: ResumableCallHostTrap,
+    pub handle: Option<ResumableCallHostTrap>,
     pub kind: Kind,
     pub outputs: Vec<Val>,
     pub child: Option<usize>,

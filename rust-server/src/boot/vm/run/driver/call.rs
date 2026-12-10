@@ -11,16 +11,16 @@ pub(super) fn call_in<T: crate::boot::vm::state::HasPending>(
     {
         Ok(ResumableCall::Finished) => Step::Finished(call.outputs.clone()),
         Ok(ResumableCall::HostTrap(handle)) => {
-            suspend(call.frame, handle, store, &mut call.outputs)
+            suspend(call.frame, Ok(handle), store, &mut call.outputs)
         }
         Ok(ResumableCall::OutOfFuel(_)) => Step::Failed(Error::new("unexpected out of fuel")),
-        Err(error) => Step::Failed(error),
+        Err(error) => suspend(call.frame, Err(error), store, &mut call.outputs),
     }
 }
 
 fn suspend<T: crate::boot::vm::state::HasPending>(
     frame: Frame,
-    handle: ResumableCallHostTrap,
+    outcome: Result<ResumableCallHostTrap, Error>,
     store: &mut Store<T>,
     outputs: &mut Vec<Val>,
 ) -> Step {
@@ -28,13 +28,16 @@ fn suspend<T: crate::boot::vm::state::HasPending>(
         Some(pending) => Step::Suspended(
             Box::new(Node {
                 frame,
-                handle,
+                handle: outcome.ok(),
                 kind: Kind::Eval,
                 outputs: core::mem::take(outputs),
                 child: None,
             }),
             Box::new(pending),
         ),
-        None => Step::Failed(handle.into_host_error()),
+        None => Step::Failed(match outcome {
+            Ok(handle) => handle.into_host_error(),
+            Err(error) => error,
+        }),
     }
 }

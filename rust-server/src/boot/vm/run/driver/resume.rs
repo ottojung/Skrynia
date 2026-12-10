@@ -13,13 +13,18 @@ pub(super) fn resume_in<T: crate::boot::vm::state::HasPending>(
         mut outputs,
         child,
     } = node;
+    // A directly invoked imported host function has no suspended Wasm
+    // frame: its scheduled result is the result of the whole call.
+    let Some(handle) = handle else {
+        return Step::Finished(inputs);
+    };
     match handle.resume(&mut *store, &inputs, &mut outputs) {
         Ok(ResumableCall::Finished) => Step::Finished(outputs),
         Ok(ResumableCall::HostTrap(handle)) => match store.data_mut().take_pending() {
             Some(pending) => Step::Suspended(
                 Box::new(Node {
                     frame,
-                    handle,
+                    handle: Some(handle),
                     kind,
                     outputs,
                     child,
