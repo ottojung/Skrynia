@@ -187,8 +187,8 @@ stack depth does not grow with eval nesting.
 Compilation and execution have no kernel-imposed resource, security or
 admission policy. Do not impose module-size, CPU, memory, wall-clock, stack,
 eval-depth, fuel or other discretionary limits. Actual host/hardware and ABI
-representation limits, memory safety, validation and correct failure semantics
-remain. See the authoritative userland-resource-metering intent record.
+representation limits and existing upstream defaults are acceptable; do not
+add code to bypass them. Memory safety, validation and correct failure semantics remain. See the authoritative userland-resource-metering intent record.
 
 **Current engine representation.** The kernel executes on Wasmi 2.0.5 with
 `memory64`, SIMD, validation and portable dispatch enabled. Wasmi keeps the

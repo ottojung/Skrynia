@@ -42,7 +42,7 @@ bytes, not kernel routing decisions.
 The kernel does not impose request size, input inactivity, request or response
 deadlines, or a concurrent-invocation rejection policy. Native invocation
 and transport expose the streams to the root, subject only to actual host,
-protocol and representation constraints. Backpressure must not become an
+protocol, dependency defaults and representation constraints. Backpressure must not become an
 artificial rejection or truncation policy. A genuine transport error is not EOF.
 
 ## Memory and execution boundary
@@ -64,9 +64,9 @@ An evaluated module receives at most one explicitly supplied function; it
 has no implicit descriptors, kernel functions, filesystem scope, memories
 or tables. The function executes in its originating context. A child instance
 is destroyed after evaluation. The kernel guarantees neither termination nor
-bounded resource consumption for unrestricted evaluation. Compilation,
+bounded resource consumption beyond the execution engine’s existing limits. Compilation,
 execution and all other resource/security policy belong to software; the
-kernel does not layer artificial limits over host/hardware and ABI boundaries.
+kernel does not add artificial limits or circumvent existing dependency defaults.
 See the [intent record](intent-records/userland-resource-metering.md).
 
 ## Filesystem and durability

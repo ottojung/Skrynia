@@ -26,12 +26,11 @@ The implementation must fit in a maintainer's head. Prefer small explicit module
 ## Kernel Policy Boundary
 
 The founder requirement `docs/intent-records/userland-resource-metering.md`
-applies to every native execution path and dependency configuration. Reject
-new artificial resource/security policy limits, including when called
-host-safety guards or practical ceilings. Actual host/hardware/ABI bounds
-and correct machine semantics remain. Review changes for implicit defaults,
-not just named constants; no new restriction without an explicit founder
-change to the intent. Do not add performance work.
+applies to every native execution path and dependency configuration. Do not
+add kernel-specific resource or security policy limits. Accept upstream,
+host and ABI defaults; do not add code or patches solely to bypass them.
+Prefer simplicity and upstream code. Preserve genuine correctness fixes.
+Do not add performance work.
 
 ## Testing Requirements
 
