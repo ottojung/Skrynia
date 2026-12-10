@@ -9,7 +9,7 @@ pub(super) type Link = Box<
 pub(super) fn native(signature: Signature, handler: Native) -> Result<Link, String> {
     let expected = signature.clone();
     Ok(Box::new(move |linker, name| {
-        let ty = signature.func_type(linker.engine());
+        let ty = signature.func_type(linker.engine())?;
         let call = handler.clone();
         linker
             .func_new("syscall", name, ty, move |_caller, args, results| {
@@ -24,7 +24,7 @@ pub(super) fn native(signature: Signature, handler: Native) -> Result<Link, Stri
 pub(super) fn context(signature: Signature, handler: Context) -> Result<Link, String> {
     let expected = signature.clone();
     Ok(Box::new(move |linker, name| {
-        let ty = signature.func_type(linker.engine());
+        let ty = signature.func_type(linker.engine())?;
         let call = handler.clone();
         linker
             .func_new("syscall", name, ty, move |mut caller, args, results| {
