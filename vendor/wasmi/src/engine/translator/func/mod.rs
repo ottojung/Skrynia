@@ -92,7 +92,6 @@ use crate::{
         SlotAndReg,
         SlotSpan,
     },
-    limits::LimitsError,
     module::{FuncIdx, FuncTypeIdx, MemoryIdx, ModuleHeader, WasmiValueType},
 };
 use alloc::vec::Vec;
@@ -421,10 +420,7 @@ impl FuncTranslator {
         let Some(addr) = self.module.instance_layout().memory_addr(index) else {
             panic!("missing address for linear memory at: {index}")
         };
-        let Ok(addr16) = u16::try_from(u32::from(addr)) else {
-            return Err(Error::from(LimitsError::TooManyMemories));
-        };
-        Ok(ir::MemoryAddr::from(addr16))
+        Ok(ir::MemoryAddr::from(u32::from(addr)))
     }
 
     /// Returns the [`TableAddr`] for the table at `index`.
@@ -2686,7 +2682,7 @@ impl FuncTranslator {
     ///
     /// If the [`MemArg`] offset is not 32-bit.
     fn decode_memarg(memarg: MemArg) -> Result<Option<(ir::MemoryAddr, Offset)>, Error> {
-        let memory = ir::MemoryAddr::try_from(memarg.memory)?;
+        let memory = ir::MemoryAddr::from(memarg.memory);
         let Some(offset) = Offset::new(memarg.offset) else {
             return Ok(None);
         };
@@ -2697,7 +2693,7 @@ impl FuncTranslator {
     fn effective_address(&self, mem: ir::MemoryAddr, ptr: u64, offset: Offset) -> Option<Address> {
         let memory_type = *self
             .module
-            .get_type_of_memory(MemoryIdx::from(u32::from(u16::from(mem))));
+            .get_type_of_memory(MemoryIdx::from(u32::from(mem)));
         let Some(address) = ptr.checked_add(u64::from(offset)) else {
             // Case: address overflows any legal memory index.
             return None;

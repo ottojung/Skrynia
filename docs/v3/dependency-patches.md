@@ -12,6 +12,7 @@ The original crate archive checksums are:
 |---|---|---|
 | wasmi | 2.0.5 | `406e07c65b4c51dfeea29dda06f71ea75e1ae25b94bace2796c49ccfac6e09fe` |
 | wasmi_core | 2.0.5 | `dff91fd40890cd8320b85e33c8fcb0568da7c50faef718d193aa4415c68e4e91` |
+| wasmi_ir | 2.0.5 | `98aba37942d3cdf12c2abfa986dd4f7f7c47bec56c6d2e550cff86b5c27e0d5a` |
 | wasmparser | 0.228.0 | `4abf1132c1fdf747d56bbc1bb52152400c70f336870f968b85e89ea422198ae3` |
 | hyper | 1.12.0 | `2c3e324da4c95177d6291d4c8730197c0d1822f8a9766814a4a44fa5ab797c9c` |
 | http | 1.5.0 | `918d3568bebf352712bc2ef3d46a8bcf1a75b373be6539de198e9105cbbf9ce0` |
@@ -21,7 +22,7 @@ local patched directories. The licenses shipped with the archives are
 preserved; for Wasmi and wasmparser the archives omit the repository-level
 license files, so the corresponding files are included from their exact
 published source revisions:
-- wasmi and wasmi_core: wasmi-labs/wasmi, `b3e24c1ceb635df8248406784ff6970a550b8013`.
+- wasmi, wasmi_core and wasmi_ir: wasmi-labs/wasmi, `b3e24c1ceb635df8248406784ff6970a550b8013`.
 - wasmparser: bytecodealliance/wasm-tools, `e66235859a6ec0502bf6f9dcc358953eda4cafcc`.
 - Hyper: hyperium/hyper, `7f67699ce32d717081deb7018b4da7d679277ac0`.
 - http: hyperium/http; archive VCS metadata reports
@@ -38,6 +39,12 @@ Paths below are relative to each crate's src directory.
   `engine/executor/handler/func.rs`, `engine/executor/mod.rs`,
   `engine/mod.rs` and `func/mod.rs` preserve the originating instance for
   directly invoked host functions and expose resumable execution.
+  `engine/translator/func/mod.rs` carries the full `u32` linear-memory
+  address instead of narrowing it to `u16`.
+- **wasmi_ir:** `index.rs`, `encode.rs` and `decode/mod.rs` represent
+  `MemoryAddr` as `u32`, matching the Wasm memory index space and the
+  instance layout; `error.rs` drops the now-unreachable narrowing error.
+  `tests.rs` checks the full `u32` encode/decode roundtrip.
 - **wasmi_core:** `func_type.rs` uses the independent parameter and result
   count representation; their heap-buffer length is not a u16 count.
 - **wasmparser:** `limits.rs` replaces artificial core module limits with

@@ -203,7 +203,7 @@ result counts independently as `u16`. The function-type heap buffer is
 indexed by `usize`; the two counts need not fit into one `u16`. Locals
 and operand slots must fit the translator's frame layout; the register
 layout makes the practical local bound roughly half the span. Instance
-handles are `u32`, and wasm binary
+handles are `u32`, linear-memory addresses are `u32`, and wasm binary
 index spaces and section lengths are `u32`. The kernel adds no smaller cap,
 and the vendored Wasmi and wasmparser constants are set to those
 representational maxima instead of their former JS-API defaults. Wasmi
