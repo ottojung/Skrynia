@@ -1235,12 +1235,10 @@ impl ValueStack {
             return Ok(true);
         }
         if new_len > self.cells.len() {
-            // Safety: `new_len <= self.usable <= self.cells.capacity()`. There is no need to
-            //         initialize the cells since we are operating on `Cell` which only has
-            //         valid bit patterns.
-            // Note: non-security related initialization of function parameters
-            //       and zero-initialization of function locals happens elsewhere.
-            unsafe { self.cells.set_len(new_len) };
+            // Note: `new_len <= self.usable <= self.cells.capacity()`, so this
+            //       does not reallocate. `resize` initializes every new cell;
+            //       extending with `set_len` would expose uninitialized memory.
+            self.cells.resize(new_len, Cell::default());
         }
         Ok(false)
     }
@@ -1275,8 +1273,7 @@ impl ValueStack {
             );
         }
         self.usable = cmp::min(self.cells.capacity(), self.max_height);
-        // Safety: see `grow_if_needed`.
-        unsafe { self.cells.set_len(cmp::max(new_len, len)) };
+        self.cells.resize(cmp::max(new_len, len), Cell::default());
         Ok(())
     }
 
