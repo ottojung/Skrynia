@@ -94,8 +94,10 @@ existence checks, directory iteration, rename and sync. Qualification must
 include actual persisted userland writes followed by reads and restart,
 not only host-preseeded read fixtures. Selection uses the explicit namespace
 for every path operation; read/write mode does not select a different root.
-Rename must remain within one root. Genuine absence is distinct from a bad
-descriptor or an I/O failure (see the machine ABI).
+Each rename operand selects its own root. Rename uses the host's atomic
+operation; a genuine cross-device failure is not emulated by copying.
+Genuine absence is distinct from a bad descriptor or an I/O failure
+(see the machine ABI).
 
 The kernel does not implement application authentication, grants, storage
 schemas, quotas, accounting, program IDs, subscriptions or Web Push. Such

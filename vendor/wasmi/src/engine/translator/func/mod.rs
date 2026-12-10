@@ -546,10 +546,7 @@ impl FuncTranslator {
     fn select_u32_copy_rx_op(value: Operand, layout: &StackLayout) -> Result<Option<Op>, Error> {
         let op = match value.resolve(layout)? {
             ResolvedOperand::Reg(ty) => {
-                debug_assert!(matches!(
-                    ty,
-                    ValType::I32 | ValType::ExternRef | ValType::FuncRef
-                ));
+                debug_assert_eq!(ty, ValType::I32);
                 return Ok(None);
             }
             ResolvedOperand::Slot(value) => Op::u64_copy_rs(value),
@@ -2128,14 +2125,8 @@ impl FuncTranslator {
     ) -> Result<Op, Error> {
         use Location as Loc;
         use ResolvedOperand as Opd;
-        debug_assert!(matches!(
-            true_val.ty(),
-            ValType::I32 | ValType::ExternRef | ValType::FuncRef
-        ));
-        debug_assert!(matches!(
-            false_val.ty(),
-            ValType::I32 | ValType::ExternRef | ValType::FuncRef
-        ));
+        debug_assert_eq!(true_val.ty(), ValType::I32);
+        debug_assert_eq!(false_val.ty(), ValType::I32);
         let true_val = self.resolve_operand::<RawVal>(true_val)?.map(u32::from);
         let false_val = self.resolve_operand::<RawVal>(false_val)?.map(u32::from);
         let operator = match (condition, true_val, false_val) {

@@ -276,6 +276,91 @@ fn funcref_raw_parts_above_u32_roundtrip_and_keep_owner() {
     assert!(<Nullable<Func>>::from_raw_parts(RawRef::null(), &store).is_null());
 }
 
+// Exercise the translated operation, not merely the raw conversion.
+// A fabricated high-bit reference is safe here: the Wasm functions only
+// copy and compare its opaque payload and never resolve the arena key.
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn ref_is_null_tests_all_host_reference_bits() {
+    use crate::{Engine, Linker, Module, Store, Val};
+    let engine = Engine::default();
+    let mut store = Store::new(&engine, ());
+    let wasm = wat::parse_str(r#"(module
+      (func (export "func_slot") (param funcref) (result i32)
+        local.get 0 ref.is_null)
+      (func (export "extern_slot") (param externref) (result i32)
+        local.get 0 ref.is_null)
+      (global $value (mut externref) (ref.null extern))
+      (func (export "extern_reg") (param externref) (result i32)
+        local.get 0 global.set $value
+        global.get $value ref.is_null)
+      (func (export "extern_branch") (param externref) (result i32)
+        local.get 0 ref.is_null
+        if (result i32) i32.const 1 else i32.const 0 end)
+      (func (export "literal_null") (result i32)
+        ref.null extern ref.is_null))"#).unwrap();
+    let module = Module::new(&engine, &wasm[..]).unwrap();
+    let instance = Linker::new(&engine)
+        .instantiate_and_start(&mut store, &module).unwrap();
+
+    for (export, ty) in [
+        ("func_slot", RefType::Func),
+        ("extern_slot", RefType::Extern),
+        ("extern_reg", RefType::Extern),
+        ("extern_branch", RefType::Extern),
+    ] {
+        let func = instance.get_func(&store, export).unwrap();
+        for (bits, expected) in [(0, 1), (1, 0), (1usize << 32, 0), (usize::MAX, 0)] {
+            let arg = match Ref::from_raw_parts(RawRef::from(bits), ty, &store) {
+                Ref::Func(value) => Val::FuncRef(value),
+                Ref::Extern(value) => Val::ExternRef(value),
+            };
+            let mut results = [Val::I32(-1)];
+            func.call(&mut store, &[arg], &mut results).unwrap();
+            assert_eq!(results[0].i32(), Some(expected), "{export}, {bits:#x}");
+        }
+    }
+    let literal = instance.get_typed_func::<(), i32>(&store, "literal_null").unwrap();
+    assert_eq!(literal.call(&mut store, ()).unwrap(), 1);
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn high_reference_payload_survives_guest_storage_and_selection() {
+    use crate::{Engine, Linker, Module, Store, Val};
+    let engine = Engine::default();
+    let mut store = Store::new(&engine, ());
+    let wasm = wat::parse_str(r#"(module
+      (table $t 2 externref)
+      (global $g (mut externref) (ref.null extern))
+      (func $id (param externref) (result externref) local.get 0)
+      (func (export "roundtrip") (param externref) (result externref)
+        i32.const 0 local.get 0 table.set $t
+        i32.const 0 table.get $t global.set $g
+        global.get $g ref.null extern i32.const 1 select (result externref)
+        call $id)
+      (func (export "fill") (param externref) (result externref)
+        i32.const 0 local.get 0 i32.const 2 table.fill $t
+        i32.const 1 table.get $t)
+      (func (export "grow") (param externref) (result externref)
+        local.get 0 i32.const 1 table.grow $t table.get $t)
+      (func (export "choose_null") (param externref) (result externref)
+        local.get 0 ref.null extern i32.const 0 select (result externref)))"#).unwrap();
+    let module = Module::new(&engine, &wasm[..]).unwrap();
+    let instance = Linker::new(&engine)
+        .instantiate_and_start(&mut store, &module).unwrap();
+    let bits = 1usize << 32;
+    for export in ["roundtrip", "fill", "grow", "choose_null"] {
+        let arg = <Nullable<ExternRef>>::from_raw_parts(RawRef::from(bits), &store);
+        let func = instance.get_func(&store, export).unwrap();
+        let mut results = [Val::ExternRef(Nullable::Null)];
+        func.call(&mut store, &[Val::ExternRef(arg)], &mut results).unwrap();
+        let Val::ExternRef(value) = results[0] else { panic!("wrong type"); };
+        let expected = if export == "choose_null" { 0 } else { bits };
+        assert_eq!(value.unwrap_raw(&store), Some(RawRef::from(expected)), "{export}");
+    }
+}
+
 #[test]
 fn funcref_null_to_zero() {
     use crate::{Func, Store};

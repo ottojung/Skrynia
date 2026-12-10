@@ -1235,12 +1235,10 @@ impl ValueStack {
             return Ok(true);
         }
         if new_len > self.cells.len() {
-            // Safety: `new_len <= self.usable <= self.cells.capacity()`. There is no need to
-            //         initialize the cells since we are operating on `Cell` which only has
-            //         valid bit patterns.
-            // Note: non-security related initialization of function parameters
-            //       and zero-initialization of function locals happens elsewhere.
-            unsafe { self.cells.set_len(new_len) };
+            // Capacity is already sufficient, so resize cannot reallocate.
+            // Every element of Vec<Cell> must be initialized even though
+            // all *initialized* u64 bit patterns are valid Cell values.
+            self.cells.resize(new_len, Cell::default());
         }
         Ok(false)
     }
@@ -1275,8 +1273,9 @@ impl ValueStack {
             );
         }
         self.usable = cmp::min(self.cells.capacity(), self.max_height);
-        // Safety: see `grow_if_needed`.
-        unsafe { self.cells.set_len(cmp::max(new_len, len)) };
+        // The fallible reservation above provides capacity, but not
+        // initialized Cell values. Maintain Vec's initialization invariant.
+        self.cells.resize(cmp::max(new_len, len), Cell::default());
         Ok(())
     }
 
@@ -1723,5 +1722,29 @@ impl SpOffset {
     #[inline]
     fn into_inner(self) -> usize {
         self.0
+    }
+}
+
+
+#[cfg(test)]
+mod value_stack_initialization_tests {
+    use super::*;
+
+    #[test]
+    fn growth_initializes_cells_in_reserved_and_new_capacity() {
+        let cell_bytes = mem::size_of::<Cell>();
+        let mut stack = ValueStack::new(8 * cell_bytes, usize::MAX);
+        assert!(!stack.grow_if_needed(SpOffset::from(4)).unwrap());
+        assert!(stack.cells.iter().all(|cell| u64::from(*cell) == 0));
+
+        stack.cells[0] = Cell::from(77_u64);
+        let beyond_capacity = stack.cells.capacity() + 1;
+        assert!(stack.grow_if_needed(SpOffset::from(beyond_capacity)).unwrap());
+        assert_eq!(u64::from(stack.cells[0]), 77);
+        assert!(stack.cells[1..].iter().all(|cell| u64::from(*cell) == 0));
+
+        stack.reset();
+        assert!(!stack.grow_if_needed(SpOffset::from(4)).unwrap());
+        assert!(stack.cells.iter().all(|cell| u64::from(*cell) == 0));
     }
 }

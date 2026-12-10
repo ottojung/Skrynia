@@ -70,7 +70,12 @@ Paths below are relative to each crate's src directory.
   null reference is a zero raw payload. `StoreId` and `EngineId` counters use
   a checked increment and fail on exhaustion rather than wrapping into an
   existing identity. Reference values travel through executor registers and
-  cells at full host width.
+  cells at full host width. `engine/translator/func/visit.rs` tests all
+  64 register bits for `ref.is_null`; a non-null reference may have zero
+  low 32 bits. Integer-only 32-bit copy/select paths exclude references.
+  `engine/executor/handler/state.rs` initializes new value-stack cells
+  after reserving capacity, satisfying Rust's Vec element validity
+  invariant without adding a stack budget or changing the guest ABI.
 - **wasmi_ir:** `index.rs`, `encode.rs` and `decode/mod.rs` represent every
   instance address (`FuncAddr`, `GlobalAddr`, `MemoryAddr`, `TableAddr`,
   `DataAddr`, `ElemAddr`) as the host `usize` of the aggregate instance-handle

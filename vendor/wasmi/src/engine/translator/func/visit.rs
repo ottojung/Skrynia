@@ -1587,8 +1587,9 @@ impl<'a> VisitOperator<'a> for FuncTranslator {
         bail_unreachable!(self);
         // Note: `funcref` and `externref` both live in the integer register
         //       and their raw payload is zero exactly for null, so we can
-        //       forward to `i32.eqz` translation for `ref.is_null` via
-        //       reinterpretation of the value's type.
+        //       forward to `i64.eqz` translation for `ref.is_null`.
+        //       Testing only the low 32 bits would misclassify a live
+        //       host-sized reference such as 0x1_0000_0000 as null.
         let input = self.stack.peek(0);
         if let Operand::Immediate(input) = input {
             _ = self.stack.pop();
@@ -1598,7 +1599,7 @@ impl<'a> VisitOperator<'a> for FuncTranslator {
             self.stack.push_immediate(i32::from(is_null))?;
             return Ok(());
         }
-        self.visit_i32_eqz()
+        self.visit_i64_eqz()
     }
 
     #[inline(never)]
