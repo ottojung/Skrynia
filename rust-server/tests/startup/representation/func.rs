@@ -33,20 +33,22 @@ fn independent_parameter_and_result_counts_may_exceed_u16_in_sum() {
 
 #[test]
 fn multi_value_call_fits_one_frame() {
-    // Each count is independently within u16 and their cells share one
-    // frame: 30000 parameters plus 30000 results use 60000 cells, so the
-    // call is valid even though the two counts together exceed u16.
+    // The actual frame fits the u16 cell span, but counting its locals
+    // twice would overflow that span. Separate type counts can also
+    // describe signatures whose sum exceeds u16 (tested above).
     let params = format!("(param {})", "i32 ".repeat(30000));
     let results = format!("(result {})", "i32 ".repeat(30000));
     let gets: String = (0..30000).map(|i| format!("(local.get {i})")).collect();
-    let args = "(i32.const 7)".repeat(30000);
-    let drops = "(drop)".repeat(30000);
+    let args: String = (0..30000).map(|i| format!("(i32.const {i})")).collect();
+    let drops = "(drop)".repeat(29998);
     let wat = format!(
         r#"(module
           (func $wide {params} {results} {gets})
           (func (export "skrynia_main") (param i32 i32) (result i32)
             (call $wide {args})
+            (if (i32.ne (i32.const 29999)) (then (unreachable)))
             {drops}
+            (if (i32.ne (i32.const 0)) (then (unreachable)))
             (i32.const 0)))"#
     );
     let (dir, kernel) = super::rig("multi-value-call", &wat);
