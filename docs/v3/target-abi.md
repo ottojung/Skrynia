@@ -119,8 +119,10 @@ There is exactly one unpartitioned, dynamically resizable shared RAM object.
 `truncate` grows with zero-initialized bytes and shrinks by discarding the
 tail. The sparse reference implementation does not impose the former 64 MiB
 logical limit: the largest supported size is i64::MAX bytes because seek
-returns a nonnegative i64 position. Physical page allocation can fail.
-This is an ABI representation boundary, not a resource quota.
+returns a nonnegative i64 position. A size outside that representation
+returns `-6` without changing the RAM size, bytes or cursor. Physical
+page allocation can fail. This is an ABI representation boundary, not
+a resource quota.
 Ordinary reads/writes guarantee individual byte atomicity and disjoint
 writes do not erase one another; no global RAM mutex is required. Allocation,
 protection and synchronization protocols belong to software.
@@ -167,8 +169,9 @@ no implicit linear-memory copying or growth.
 **[K0-CHOICE] Eval conventions.** `eval` returns `0` on success and a negative
 code from section 2 on failure (trap, type mismatch, bounds, invalid code).
 `function = -1` means no supplied function and requires `arg0 = arg1 = 0`;
-`function >= 0` is an index into the evaluator-supplied function table and
-binds the child's single function import to that originating-context function
+`function >= 0` is an index into the evaluator-supplied function table
+exported as `__indirect_function_table` and binds the child's single
+function import to that originating-context function
 after exact type validation. The entrypoint is either an exported
 `_start () -> ()` or the module start section, not both. Validate entrypoint
 and binding before instantiation, so invalid entrypoints cannot execute

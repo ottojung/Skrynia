@@ -1,4 +1,5 @@
 mod kind;
+mod ram;
 use super::{dir, kernel};
 
 #[test]
