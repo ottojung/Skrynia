@@ -4,8 +4,8 @@ use wasmi::Val;
 impl super::Driver<'_> {
     pub(super) fn call(&mut self, call: &mut Call) -> Step {
         match call.frame {
-            Frame::Root => super::call::call_in(call, &mut self.root),
-            Frame::Child(index) => super::call::call_in(call, &mut self.children[index]),
+            Frame::Root => super::call::call_in(call, &mut self.root, Some(self.root_instance)),
+            Frame::Child(index) => super::call::call_in(call, &mut self.children[index], None),
         }
     }
 
