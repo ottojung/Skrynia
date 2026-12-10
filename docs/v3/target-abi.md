@@ -211,12 +211,15 @@ The HTTP/1 connection builder disables the header-read timer. Byte buffers
 are bounded only by the Rust allocation representation, not a selected wire
 budget. Header parser slots grow with the fields the message actually
 carries, and insertion into the HeaderMap is fallible: repeated names share a
-map entry while keeping every duplicate value, and exhausting the map's
-actual entry capacity becomes a parse error instead of a panic. Chunked
-trailers have no separate default count or byte budget beyond the same
-representation. The pinned dependencies are Hyper 1.12.0, http 1.5.0 and
-httparse 1.10.1; the vendored Hyper carries the dynamic-slot and
-fallible-insertion patch. The same patched parser serves the outbound reqwest
+map entry while keeping every duplicate value. The vendored http
+HeaderMap indexes entries and hashes with the host `usize` and grows by
+checked, fallible allocation, so exhausting the addressable allocation
+becomes a parse error instead of a panic and no distinct-name count is
+selected by the kernel. Chunked trailers have no separate default count
+or byte budget beyond the same representation. The pinned dependencies
+are Hyper 1.12.0, http 1.5.0 and httparse 1.10.1; the vendored Hyper and
+http carry the dynamic-slot, fallible-insertion and host-representation
+patches. The same patched parser serves the outbound reqwest
 client, so response headers and trailers are not capped by Hyper's former
 defaults. URI and header-name representations still have implementation
 constraints. None of these are limits of the native machine ABI. A dependency

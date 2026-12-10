@@ -40,12 +40,12 @@ async fn repeated_header_names_beyond_map_entries_are_accepted() {
 }
 
 #[tokio::test]
-async fn unrepresentable_distinct_header_names_return_parse_error() {
+async fn distinct_header_names_beyond_old_map_capacity_are_accepted() {
     let mut bytes = b"POST / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n".to_vec();
-    for i in 0..25_000 {
+    for i in 0..30_000 {
         bytes.extend_from_slice(format!("x-h-{i}: v\r\n").as_bytes());
     }
     bytes.extend_from_slice(b"Content-Length: 0\r\n\r\n");
     let response = request(bytes).await;
-    assert!(response.starts_with(b"HTTP/1.1 431"));
+    assert!(response.starts_with(b"HTTP/1.1 200"));
 }
