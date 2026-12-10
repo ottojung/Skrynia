@@ -30,8 +30,6 @@ use crate::proto::{BodyLength, MessageHead, RequestLine};
 
 pub(crate) const DEFAULT_MAX_HEADERS: usize = 100;
 const AVERAGE_HEADER_SIZE: usize = 30; // totally scientific
-#[cfg(feature = "server")]
-const MAX_URI_LEN: usize = (u16::MAX - 1) as usize;
 
 macro_rules! header_name {
     ($bytes:expr) => {{
@@ -191,9 +189,6 @@ impl Http1Transaction for Server {
                         }
                         len = parsed_len;
                         let uri = req.path.expect("httparse completed");
-                        if uri.len() > MAX_URI_LEN {
-                            return Err(Parse::UriTooLong);
-                        }
                         method = Method::from_bytes(
                             req.method.expect("httparse completed").as_bytes(),
                         )?;
@@ -505,7 +500,6 @@ impl Http1Transaction for Server {
             | Kind::Parse(Parse::Uri)
             | Kind::Parse(Parse::Version) => StatusCode::BAD_REQUEST,
             Kind::Parse(Parse::TooLarge) => StatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE,
-            Kind::Parse(Parse::UriTooLong) => StatusCode::URI_TOO_LONG,
             _ => return None,
         };
 
@@ -1601,10 +1595,6 @@ fn record_header_indices(
     let bytes_ptr = bytes.as_ptr() as usize;
 
     for (header, indices) in headers.iter().zip(indices.iter_mut()) {
-        if header.name.len() >= (1 << 16) {
-            debug!("header name larger than 64kb: {:?}", header.name);
-            return Err(crate::error::Parse::TooLarge);
-        }
         let name_start = header.name.as_ptr() as usize - bytes_ptr;
         let name_end = name_start + header.name.len();
         let value_start = header.value.as_ptr() as usize - bytes_ptr;
