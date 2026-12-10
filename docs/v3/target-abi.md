@@ -119,7 +119,8 @@ There is exactly one unpartitioned, dynamically resizable shared RAM object.
 `truncate` grows with zero-initialized bytes and shrinks by discarding the
 tail. The sparse reference implementation does not impose the former 64 MiB
 logical limit: the largest supported size is i64::MAX bytes because seek
-returns a nonnegative i64 position. Physical page allocation can fail.
+returns a nonnegative i64 position. Truncation beyond this range returns `-6`
+without resizing. Physical page allocation can fail.
 This is an ABI representation boundary, not a resource quota.
 Ordinary reads/writes guarantee individual byte atomicity and disjoint
 writes do not erase one another; no global RAM mutex is required. Allocation,
@@ -137,7 +138,7 @@ failed observations also acquire. No CAS buffer and no multi-byte CAS.
 `open_disk`, `mkdir`, `exists`, `is_dir`, `delete`, `rename` and
 `open_directory` must begin with exactly one namespace token, `user/` or
 `operator/`. The token alone selects that root; the kernel strips it and
-applies the unchanged relative-path grammar (no absolute paths, `..`, `//`,
+applies the UTF-8 relative-path grammar (no absolute paths, `..`, `//`,
 trailing slash or NUL). Path lengths are not artificially capped; actual host
 filesystem and representation limits apply. Unqualified paths and token
 escapes are rejected with `-3`; there is no implicit default, overlay or
@@ -150,7 +151,13 @@ treat `-8` (the only genuine ENOENT code), `-5` EIO or `-2` EBADF as absence of
 a path. `open_directory("user/.")` or `open_directory("operator/.")` opens that
 namespace root, and `sync` on that descriptor requests directory durability
 for top-level creation, deletion and rename, with no relaxation of path
-confinement or parent traversal. This is a recorded implementation choice,
+confinement or parent traversal. `open_disk` requires read or write access;
+create, exclusive or truncate flags without either access flag return `-3`
+without changing disk state. An empty mode returns `-4`. `next_entry` returns
+the length of the raw host name bytes, excluding `.` and `..`, or zero at end.
+A too-small buffer returns `-7` without consuming the entry. Host names not
+valid UTF-8 can be listed but cannot be used as ABI path operands.
+This is a recorded implementation choice,
 not a separate owner approval.
 
 ## 4. Generic single-function eval
@@ -167,7 +174,7 @@ no implicit linear-memory copying or growth.
 **[K0-CHOICE] Eval conventions.** `eval` returns `0` on success and a negative
 code from section 2 on failure (trap, type mismatch, bounds, invalid code).
 `function = -1` means no supplied function and requires `arg0 = arg1 = 0`;
-`function >= 0` is an index into the evaluator-supplied function table and
+`function >= 0` is an index into the evaluator’s exported `__indirect_function_table` and
 binds the child's single function import to that originating-context function
 after exact type validation. The entrypoint is either an exported
 `_start () -> ()` or the module start section, not both. Validate entrypoint

@@ -37,5 +37,9 @@ pub fn eval(
         Err(e) => return e,
     };
     // Context handles are reserved in the current ABI, not injected into imports.
-    super::entry::execute(c, &module, binding, selected, exported_start)
+    let previous = c.data().origin;
+    c.data_mut().origin = crate::boot::vm::state::Origin::capture(c);
+    let result = super::entry::execute(c, &module, binding, selected, exported_start);
+    c.data_mut().origin = previous;
+    result
 }

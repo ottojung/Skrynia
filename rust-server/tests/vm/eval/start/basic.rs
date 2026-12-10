@@ -1,4 +1,4 @@
-use super::call::call;
+use crate::eval::call::call;
 
 #[test]
 fn mixed_width_call_runs_in_originating_context() {

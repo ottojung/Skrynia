@@ -10,6 +10,7 @@ pub fn buffer(
     let memory = c
         .get_export("memory")
         .and_then(|e| e.into_memory())
+        .or(c.data().origin.memory)
         .ok_or(super::E_INVAL)?;
     let end = ptr.checked_add(len).ok_or(super::E_RANGE)?;
     let start = usize::try_from(ptr).map_err(|_| super::E_BOUNDS)?;

@@ -13,6 +13,7 @@ impl super::Vm {
             ram,
             fds: crate::fs::table::Table::new(),
             cache,
+            origin: super::Origin::default(),
         }
     }
 }

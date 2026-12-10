@@ -86,7 +86,8 @@ mutation and ordinary disk writes are not automatically durable. Rename
 uses the host's atomic same-filesystem operation where supported. For
 durability, sync the affected file and parent directories, including the
 storage root for top-level mutations. Directory iteration does not promise
-a snapshot under concurrent mutations.
+a snapshot under concurrent mutations. It returns exact host name bytes,
+including names that cannot be expressed as UTF-8 path operands.
 
 Root selection must be explicit and consistent across reads, writes,
 existence checks, directory iteration, rename and sync. Qualification must
