@@ -78,11 +78,15 @@ Paths below are relative to each crate's src directory.
 - **wasmi_core:** `func_type.rs` uses the independent `u32` parameter and
   result count representation; their heap-buffer length is a host `usize`.
 - **wasmparser:** `limits.rs` replaces artificial core module limits with
-  representational bounds. The expanded import/export type-size counter
-  and packed type metadata in `validator.rs` and `validator/{core,types}.rs`
-  are component-model-only, not a validity condition for the core-only
-  kernel. Shared exports can reference one large type without charging an
-  artificial expanded-type budget. Unsupported proposals are not enabled.
+  representational bounds. `readers/core/types.rs` represents `PackedIndex`
+  as a full `u32` index plus its two kind bits and `RefType` as a `u64`
+  carrying that index and the reference flags, so every core-module type
+  index and canonical `CoreTypeId` is representable; `ValType` and the
+  validator's `MaybeType` grow accordingly. The expanded import/export
+  type-size counter in `validator.rs` and `validator/{core,types}.rs` remains
+  component-model-only, not a validity condition for the core-only kernel.
+  Shared exports can reference one large type without charging an artificial
+  expanded-type budget. Unsupported proposals are not enabled.
 - **hyper:** `proto/h1/role.rs` grows header parser storage dynamically and
   inserts into HeaderMap fallibly; it removes the former URI-length check
   and the 64 KiB header-name index check, which no longer match the host

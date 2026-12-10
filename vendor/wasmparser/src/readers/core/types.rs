@@ -45,12 +45,13 @@ pub(crate) use self::matches::{Matches, WithRecGroup};
 /// types will produce (1), while working with types after validation will
 /// produce (2) and (3).
 //
-// This is a bit-packed `u32` with the following layout:
+// This is a bit-packed `u64` with the following layout:
 //
-//     [ unused:u10 kind:u2 index:u20 ]
+//     [ unused:u30 kind:u2 index:u32 ]
 //
-// It must fit in 22 bits to keep `RefType` in 24 bits and `ValType` in 32 bits,
-// so the top ten bits are unused.
+// The `index` field holds a full `u32`, so every module type index and every
+// `CoreTypeId` is representable. `RefType` keeps its own flags above these 34
+// bits.
 //
 // The `index` field's interpretation depends on the `kind` field, which may be
 // one of the following:
@@ -61,7 +62,7 @@ pub(crate) use self::matches::{Matches, WithRecGroup};
 //
 // * `10`: The `index` is a `CoreTypeId`.
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct PackedIndex(u32);
+pub struct PackedIndex(u64);
 
 // Assert that we can fit indices up to `MAX_WASM_TYPES` inside `RefType`.
 #[test]
@@ -78,27 +79,53 @@ fn can_fit_max_wasm_types_in_packed_index() {
     assert!(PackedIndex::can_represent_index(
         0b00000000_00000000_00000000_11111111
     ));
+    assert!(PackedIndex::can_represent_index(u32::MAX));
     assert!(PackedIndex::can_represent_index(0));
 }
 
-impl PackedIndex {
-    const UNUSED_MASK: u32 = u32::MAX & !(Self::KIND_MASK | Self::INDEX_MASK);
-    const KIND_MASK: u32 = 0b11 << 20;
-    const INDEX_MASK: u32 = (1 << 20) - 1;
+#[test]
+fn packed_index_roundtrips_full_u32_and_kind() {
+    for index in [0, 1, (1 << 20) - 1, 1 << 20, u32::MAX] {
+        let module = PackedIndex::from_module_index(index).unwrap();
+        assert_eq!(module.as_module_index(), Some(index));
+        assert_eq!(module.as_rec_group_index(), None);
 
-    const MODULE_KIND: u32 = 0b00 << 20;
-    const REC_GROUP_KIND: u32 = 0b01 << 20;
+        let rec_group = PackedIndex::from_rec_group_index(index).unwrap();
+        assert_eq!(rec_group.as_rec_group_index(), Some(index));
+        assert_eq!(rec_group.as_module_index(), None);
+    }
+}
+
+#[cfg(feature = "validate")]
+#[test]
+fn packed_index_roundtrips_full_u32_core_type_id() {
+    use crate::types::{CoreTypeId, TypeIdentifier};
+    for index in [0, 1, (1 << 20) - 1, 1 << 20, u32::MAX] {
+        let id = CoreTypeId::from_index(index);
+        let packed = PackedIndex::from_id(id).unwrap();
+        assert_eq!(packed.as_core_type_id(), Some(id));
+    }
+}
+
+impl PackedIndex {
+    const KIND_SHIFT: u32 = 32;
+    const KIND_MASK: u64 = 0b11 << Self::KIND_SHIFT;
+    const INDEX_MASK: u64 = u32::MAX as u64;
+    const UNUSED_MASK: u64 = u64::MAX & !(Self::KIND_MASK | Self::INDEX_MASK);
+
+    const MODULE_KIND: u64 = 0b00 << Self::KIND_SHIFT;
+    const REC_GROUP_KIND: u64 = 0b01 << Self::KIND_SHIFT;
     #[cfg(feature = "validate")]
-    const ID_KIND: u32 = 0b10 << 20;
+    const ID_KIND: u64 = 0b10 << Self::KIND_SHIFT;
 
     #[inline]
-    pub(crate) fn unchecked_from_u32(x: u32) -> Self {
+    pub(crate) fn unchecked_from_u64(x: u64) -> Self {
         debug_assert_eq!(Self::UNUSED_MASK & x, 0);
         Self(x)
     }
 
     #[inline]
-    pub(crate) fn to_u32(id: Self) -> u32 {
+    pub(crate) fn to_u64(id: Self) -> u64 {
         let x = id.0;
         debug_assert_eq!(Self::UNUSED_MASK & x, 0);
         x
@@ -106,24 +133,24 @@ impl PackedIndex {
 
     #[inline]
     fn can_represent_index(index: u32) -> bool {
-        index & Self::INDEX_MASK == index
+        u64::from(index) & Self::INDEX_MASK == u64::from(index)
     }
 
     #[inline]
-    fn kind(&self) -> u32 {
+    fn kind(&self) -> u64 {
         self.0 & Self::KIND_MASK
     }
 
     #[inline]
     fn index(&self) -> u32 {
-        self.0 & Self::INDEX_MASK
+        (self.0 & Self::INDEX_MASK) as u32
     }
 
     /// Construct a `PackedIndex` from an index into a module's types space.
     #[inline]
     pub fn from_module_index(index: u32) -> Option<Self> {
         if PackedIndex::can_represent_index(index) {
-            Some(PackedIndex(PackedIndex::MODULE_KIND | index))
+            Some(PackedIndex(PackedIndex::MODULE_KIND | u64::from(index)))
         } else {
             None
         }
@@ -134,7 +161,7 @@ impl PackedIndex {
     #[inline]
     pub fn from_rec_group_index(index: u32) -> Option<Self> {
         if PackedIndex::can_represent_index(index) {
-            Some(PackedIndex(PackedIndex::REC_GROUP_KIND | index))
+            Some(PackedIndex(PackedIndex::REC_GROUP_KIND | u64::from(index)))
         } else {
             None
         }
@@ -146,7 +173,7 @@ impl PackedIndex {
     pub fn from_id(id: CoreTypeId) -> Option<Self> {
         let index = u32::try_from(crate::types::TypeIdentifier::index(&id)).unwrap();
         if PackedIndex::can_represent_index(index) {
-            Some(PackedIndex(PackedIndex::ID_KIND | index))
+            Some(PackedIndex(PackedIndex::ID_KIND | u64::from(index)))
         } else {
             None
         }
@@ -919,14 +946,13 @@ impl ValType {
 /// The GC proposal introduces heap types: any, eq, i31, struct, array,
 /// nofunc, noextern, none.
 //
-// RefType is a bit-packed enum that fits in a `u24` aka `[u8; 3]`. Note that
-// its content is opaque (and subject to change), but its API is stable.
+// RefType is a bit-packed enum in a `u64`. Note that its content is opaque (and
+// subject to change), but its API is stable.
 //
 // It has the following internal structure:
 //
 // ```
-// [nullable:u1 concrete==1:u1 index:u22]
-// [nullable:u1 concrete==0:u1 shared:u1 abstype:u4 (unused):u17]
+// [index:u32 kind:u2 concrete:u1 nullable:u1 shared:u1 abstype:u4 (unused):u23]
 // ```
 //
 // Where
@@ -937,7 +963,8 @@ impl ValType {
 //   index (encoded in a following bit-packing section) or of a known fixed
 //   type,
 //
-// - `index` is the type index,
+// - `index` and `kind` are the `PackedIndex` of the concrete type; the index is
+//   a full `u32`,
 //
 // - `shared` determines if the ref is shared, but only if it is not concrete in
 //   which case we would need to examine the type at the concrete index,
@@ -966,7 +993,7 @@ impl ValType {
 //   0000 = none
 //   ```
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct RefType([u8; 3]);
+pub struct RefType(u64);
 
 impl fmt::Debug for RefType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -1009,7 +1036,7 @@ impl fmt::Display for RefType {
 #[test]
 fn can_fit_max_wasm_types_in_ref_type() {
     fn can_roundtrip_index(index: u32) -> bool {
-        assert!(RefType::can_represent_type_index(index));
+        assert!(RefType::can_represent_type_index(u64::from(index)));
         let rt = RefType::concrete(true, PackedIndex::from_module_index(index).unwrap());
         assert!(rt.is_nullable());
         let actual_index = match rt.type_index() {
@@ -1023,34 +1050,53 @@ fn can_fit_max_wasm_types_in_ref_type() {
     assert!(can_roundtrip_index(0b00000000_00001111_00000000_00000000));
     assert!(can_roundtrip_index(0b00000000_00000000_11111111_00000000));
     assert!(can_roundtrip_index(0b00000000_00000000_00000000_11111111));
+    assert!(can_roundtrip_index(1 << 20));
+    assert!(can_roundtrip_index(u32::MAX));
     assert!(can_roundtrip_index(0));
 }
 
+#[test]
+fn ref_type_reads_full_u32_type_index() {
+    // `(ref null 0xffff_ffff)`: 0x63 followed by the s33 encoding of u32::MAX.
+    let bytes = [0x63, 0xff, 0xff, 0xff, 0xff, 0x0f];
+    let mut reader = BinaryReader::new(&bytes, 0);
+    let ty = reader.read::<RefType>().unwrap();
+    assert!(ty.is_nullable());
+    assert_eq!(
+        ty.type_index().and_then(|index| index.as_module_index()),
+        Some(u32::MAX)
+    );
+}
+
 impl RefType {
-    // These bits are valid for all `RefType`s.
-    const NULLABLE_BIT: u32 = 1 << 23;
-    const CONCRETE_BIT: u32 = 1 << 22;
+    // These bits are valid for all `RefType`s. The low 34 bits hold a
+    // `PackedIndex`: a `u32` index plus its two kind bits.
+    const CONCRETE_BIT: u64 = 1 << 34;
+    const NULLABLE_BIT: u64 = 1 << 35;
 
     // The `abstype` field is valid only when `concrete == 0`.
-    const SHARED_BIT: u32 = 1 << 21;
-    const ABSTYPE_MASK: u32 = 0b1111 << 17;
-    const ANY_ABSTYPE: u32 = 0b1111 << 17;
-    const EQ_ABSTYPE: u32 = 0b1101 << 17;
-    const I31_ABSTYPE: u32 = 0b1000 << 17;
-    const STRUCT_ABSTYPE: u32 = 0b1001 << 17;
-    const ARRAY_ABSTYPE: u32 = 0b1100 << 17;
-    const FUNC_ABSTYPE: u32 = 0b0101 << 17;
-    const NOFUNC_ABSTYPE: u32 = 0b0100 << 17;
-    const EXTERN_ABSTYPE: u32 = 0b0011 << 17;
-    const NOEXTERN_ABSTYPE: u32 = 0b0010 << 17;
-    const EXN_ABSTYPE: u32 = 0b0001 << 17;
-    const NOEXN_ABSTYPE: u32 = 0b1110 << 17;
-    const NONE_ABSTYPE: u32 = 0b0000 << 17;
-    const CONT_ABSTYPE: u32 = 0b0111 << 17;
-    const NOCONT_ABSTYPE: u32 = 0b0110 << 17;
+    const SHARED_BIT: u64 = 1 << 36;
+    const ABSTYPE_MASK: u64 = 0b1111 << 37;
+    const ANY_ABSTYPE: u64 = 0b1111 << 37;
+    const EQ_ABSTYPE: u64 = 0b1101 << 37;
+    const I31_ABSTYPE: u64 = 0b1000 << 37;
+    const STRUCT_ABSTYPE: u64 = 0b1001 << 37;
+    const ARRAY_ABSTYPE: u64 = 0b1100 << 37;
+    const FUNC_ABSTYPE: u64 = 0b0101 << 37;
+    const NOFUNC_ABSTYPE: u64 = 0b0100 << 37;
+    const EXTERN_ABSTYPE: u64 = 0b0011 << 37;
+    const NOEXTERN_ABSTYPE: u64 = 0b0010 << 37;
+    const EXN_ABSTYPE: u64 = 0b0001 << 37;
+    const NOEXN_ABSTYPE: u64 = 0b1110 << 37;
+    const NONE_ABSTYPE: u64 = 0b0000 << 37;
+    const CONT_ABSTYPE: u64 = 0b0111 << 37;
+    const NOCONT_ABSTYPE: u64 = 0b0110 << 37;
 
-    // The `index` is valid only when `concrete == 1`.
-    const INDEX_MASK: u32 = (1 << 22) - 1;
+    // The `PackedIndex` is valid only when `concrete == 1`.
+    const INDEX_MASK: u64 = (1 << 34) - 1;
+
+    // All bits that a `RefType` may use.
+    const VALUE_MASK: u64 = (1 << 41) - 1;
 
     /// A nullable untyped function reference aka `(ref null func)` aka
     /// `funcref` aka `anyfunc`.
@@ -1104,70 +1150,59 @@ impl RefType {
     pub const NULLCONTREF: Self = RefType::NOCONT.nullable();
 
     /// A non-nullable untyped function reference aka `(ref func)`.
-    pub const FUNC: Self = RefType::from_u32(Self::FUNC_ABSTYPE);
+    pub const FUNC: Self = RefType::from_u64(Self::FUNC_ABSTYPE);
 
     /// A non-nullable reference to an extern object aka `(ref extern)`.
-    pub const EXTERN: Self = RefType::from_u32(Self::EXTERN_ABSTYPE);
+    pub const EXTERN: Self = RefType::from_u64(Self::EXTERN_ABSTYPE);
 
     /// A non-nullable reference to any object aka `(ref any)`.
-    pub const ANY: Self = RefType::from_u32(Self::ANY_ABSTYPE);
+    pub const ANY: Self = RefType::from_u64(Self::ANY_ABSTYPE);
 
     /// A non-nullable reference to no object aka `(ref none)`.
-    pub const NONE: Self = RefType::from_u32(Self::NONE_ABSTYPE);
+    pub const NONE: Self = RefType::from_u64(Self::NONE_ABSTYPE);
 
     /// A non-nullable reference to a noextern object aka `(ref noextern)`.
-    pub const NOEXTERN: Self = RefType::from_u32(Self::NOEXTERN_ABSTYPE);
+    pub const NOEXTERN: Self = RefType::from_u64(Self::NOEXTERN_ABSTYPE);
 
     /// A non-nullable reference to a nofunc object aka `(ref nofunc)`.
-    pub const NOFUNC: Self = RefType::from_u32(Self::NOFUNC_ABSTYPE);
+    pub const NOFUNC: Self = RefType::from_u64(Self::NOFUNC_ABSTYPE);
 
     /// A non-nullable reference to an eq object aka `(ref eq)`.
-    pub const EQ: Self = RefType::from_u32(Self::EQ_ABSTYPE);
+    pub const EQ: Self = RefType::from_u64(Self::EQ_ABSTYPE);
 
     /// A non-nullable reference to a struct aka `(ref struct)`.
-    pub const STRUCT: Self = RefType::from_u32(Self::STRUCT_ABSTYPE);
+    pub const STRUCT: Self = RefType::from_u64(Self::STRUCT_ABSTYPE);
 
     /// A non-nullable reference to an array aka `(ref array)`.
-    pub const ARRAY: Self = RefType::from_u32(Self::ARRAY_ABSTYPE);
+    pub const ARRAY: Self = RefType::from_u64(Self::ARRAY_ABSTYPE);
 
     /// A non-nullable reference to an i31 object aka `(ref i31)`.
-    pub const I31: Self = RefType::from_u32(Self::I31_ABSTYPE);
+    pub const I31: Self = RefType::from_u64(Self::I31_ABSTYPE);
 
     /// A non-nullable reference to an exn object aka `(ref exn)`.
-    pub const EXN: Self = RefType::from_u32(Self::EXN_ABSTYPE);
+    pub const EXN: Self = RefType::from_u64(Self::EXN_ABSTYPE);
 
     /// A non-nullable reference to a noexn object aka `(ref noexn)`.
-    pub const NOEXN: Self = RefType::from_u32(Self::NOEXN_ABSTYPE);
+    pub const NOEXN: Self = RefType::from_u64(Self::NOEXN_ABSTYPE);
 
     /// A non-nullable reference to a cont object aka `(ref cont)`.
-    pub const CONT: Self = RefType::from_u32(Self::CONT_ABSTYPE);
+    pub const CONT: Self = RefType::from_u64(Self::CONT_ABSTYPE);
 
     /// A non-nullable reference to a nocont object aka `(ref nocont)`.
-    pub const NOCONT: Self = RefType::from_u32(Self::NOCONT_ABSTYPE);
+    pub const NOCONT: Self = RefType::from_u64(Self::NOCONT_ABSTYPE);
 
-    const fn can_represent_type_index(index: u32) -> bool {
+    const fn can_represent_type_index(index: u64) -> bool {
         index & Self::INDEX_MASK == index
     }
 
-    const fn u24_to_u32(bytes: [u8; 3]) -> u32 {
-        let expanded_bytes = [bytes[0], bytes[1], bytes[2], 0];
-        u32::from_le_bytes(expanded_bytes)
-    }
-
-    const fn u32_to_u24(x: u32) -> [u8; 3] {
-        let bytes = x.to_le_bytes();
-        debug_assert!(bytes[3] == 0);
-        [bytes[0], bytes[1], bytes[2]]
+    #[inline]
+    const fn as_u64(&self) -> u64 {
+        self.0
     }
 
     #[inline]
-    const fn as_u32(&self) -> u32 {
-        Self::u24_to_u32(self.0)
-    }
-
-    #[inline]
-    const fn from_u32(x: u32) -> Self {
-        debug_assert!(x & (0b11111111 << 24) == 0);
+    const fn from_u64(x: u64) -> Self {
+        debug_assert!(x & !Self::VALUE_MASK == 0);
 
         // Either concrete or it must be a known abstract type.
         debug_assert!(
@@ -1191,19 +1226,16 @@ impl RefType {
                 )
         );
 
-        RefType(Self::u32_to_u24(x))
+        RefType(x)
     }
 
     /// Create a reference to a concrete Wasm-defined type at the given
     /// index.
-    ///
-    /// Returns `None` when the type index is beyond this crate's
-    /// implementation limits and therefore is not representable.
     pub fn concrete(nullable: bool, index: PackedIndex) -> Self {
-        let index: u32 = PackedIndex::to_u32(index);
+        let index: u64 = PackedIndex::to_u64(index);
         debug_assert!(Self::can_represent_type_index(index));
-        let nullable32 = Self::NULLABLE_BIT * nullable as u32;
-        RefType::from_u32(nullable32 | Self::CONCRETE_BIT | index)
+        let nullable64 = Self::NULLABLE_BIT * nullable as u64;
+        RefType::from_u64(nullable64 | Self::CONCRETE_BIT | index)
     }
 
     /// Create a new `RefType`.
@@ -1211,27 +1243,27 @@ impl RefType {
     /// Returns `None` when the heap type's type index (if any) is beyond this
     /// crate's implementation limits and therefore is not representable.
     pub fn new(nullable: bool, heap_type: HeapType) -> Option<Self> {
-        let base32 = Self::NULLABLE_BIT * (nullable as u32);
+        let base64 = Self::NULLABLE_BIT * (nullable as u64);
         match heap_type {
             HeapType::Concrete(index) => Some(RefType::concrete(nullable, index.pack()?)),
             HeapType::Abstract { shared, ty } => {
                 use AbstractHeapType::*;
-                let base32 = base32 | (Self::SHARED_BIT * (shared as u32));
+                let base64 = base64 | (Self::SHARED_BIT * (shared as u64));
                 match ty {
-                    Func => Some(Self::from_u32(base32 | Self::FUNC_ABSTYPE)),
-                    Extern => Some(Self::from_u32(base32 | Self::EXTERN_ABSTYPE)),
-                    Any => Some(Self::from_u32(base32 | Self::ANY_ABSTYPE)),
-                    None => Some(Self::from_u32(base32 | Self::NONE_ABSTYPE)),
-                    NoExtern => Some(Self::from_u32(base32 | Self::NOEXTERN_ABSTYPE)),
-                    NoFunc => Some(Self::from_u32(base32 | Self::NOFUNC_ABSTYPE)),
-                    Eq => Some(Self::from_u32(base32 | Self::EQ_ABSTYPE)),
-                    Struct => Some(Self::from_u32(base32 | Self::STRUCT_ABSTYPE)),
-                    Array => Some(Self::from_u32(base32 | Self::ARRAY_ABSTYPE)),
-                    I31 => Some(Self::from_u32(base32 | Self::I31_ABSTYPE)),
-                    Exn => Some(Self::from_u32(base32 | Self::EXN_ABSTYPE)),
-                    NoExn => Some(Self::from_u32(base32 | Self::NOEXN_ABSTYPE)),
-                    Cont => Some(Self::from_u32(base32 | Self::CONT_ABSTYPE)),
-                    NoCont => Some(Self::from_u32(base32 | Self::NOCONT_ABSTYPE)),
+                    Func => Some(Self::from_u64(base64 | Self::FUNC_ABSTYPE)),
+                    Extern => Some(Self::from_u64(base64 | Self::EXTERN_ABSTYPE)),
+                    Any => Some(Self::from_u64(base64 | Self::ANY_ABSTYPE)),
+                    None => Some(Self::from_u64(base64 | Self::NONE_ABSTYPE)),
+                    NoExtern => Some(Self::from_u64(base64 | Self::NOEXTERN_ABSTYPE)),
+                    NoFunc => Some(Self::from_u64(base64 | Self::NOFUNC_ABSTYPE)),
+                    Eq => Some(Self::from_u64(base64 | Self::EQ_ABSTYPE)),
+                    Struct => Some(Self::from_u64(base64 | Self::STRUCT_ABSTYPE)),
+                    Array => Some(Self::from_u64(base64 | Self::ARRAY_ABSTYPE)),
+                    I31 => Some(Self::from_u64(base64 | Self::I31_ABSTYPE)),
+                    Exn => Some(Self::from_u64(base64 | Self::EXN_ABSTYPE)),
+                    NoExn => Some(Self::from_u64(base64 | Self::NOEXN_ABSTYPE)),
+                    Cont => Some(Self::from_u64(base64 | Self::CONT_ABSTYPE)),
+                    NoCont => Some(Self::from_u64(base64 | Self::NOCONT_ABSTYPE)),
                 }
             }
         }
@@ -1254,23 +1286,23 @@ impl RefType {
 
     /// Is this a reference to an concrete type?
     pub const fn is_concrete_type_ref(&self) -> bool {
-        self.as_u32() & Self::CONCRETE_BIT != 0
+        self.as_u64() & Self::CONCRETE_BIT != 0
     }
 
     /// If this is a reference to a concrete Wasm-defined type, get its
     /// type index.
     pub fn type_index(&self) -> Option<PackedIndex> {
         if self.is_concrete_type_ref() {
-            let index = self.as_u32() & Self::INDEX_MASK;
-            Some(PackedIndex::unchecked_from_u32(index))
+            let index = self.as_u64() & Self::INDEX_MASK;
+            Some(PackedIndex::unchecked_from_u64(index))
         } else {
             None
         }
     }
 
-    const fn abstype(&self) -> u32 {
+    const fn abstype(&self) -> u64 {
         debug_assert!(!self.is_concrete_type_ref());
-        self.as_u32() & Self::ABSTYPE_MASK
+        self.as_u64() & Self::ABSTYPE_MASK
     }
 
     /// Is this the abstract untyped function reference type aka `(ref
@@ -1305,17 +1337,17 @@ impl RefType {
 
     /// Is this ref type nullable?
     pub const fn is_nullable(&self) -> bool {
-        self.as_u32() & Self::NULLABLE_BIT != 0
+        self.as_u64() & Self::NULLABLE_BIT != 0
     }
 
     /// Get the non-nullable version of this ref type.
     pub const fn as_non_null(&self) -> Self {
-        Self::from_u32(self.as_u32() & !Self::NULLABLE_BIT)
+        Self::from_u64(self.as_u64() & !Self::NULLABLE_BIT)
     }
 
     /// Get the nullable version of this ref type.
     pub const fn nullable(&self) -> Self {
-        Self::from_u32(self.as_u32() | Self::NULLABLE_BIT)
+        Self::from_u64(self.as_u64() | Self::NULLABLE_BIT)
     }
 
     /// Get the shared version of this ref type as long as it is abstract.
@@ -1323,13 +1355,13 @@ impl RefType {
         if self.is_concrete_type_ref() {
             None
         } else {
-            Some(Self::from_u32(self.as_u32() | Self::SHARED_BIT))
+            Some(Self::from_u64(self.as_u64() | Self::SHARED_BIT))
         }
     }
 
     /// Get the heap type that this is a reference to.
     pub fn heap_type(&self) -> HeapType {
-        let s = self.as_u32();
+        let s = self.as_u64();
         if self.is_concrete_type_ref() {
             HeapType::Concrete(self.type_index().unwrap().unpack())
         } else {
