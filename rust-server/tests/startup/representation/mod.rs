@@ -3,10 +3,9 @@ mod call;
 mod features;
 mod func;
 mod handles;
-mod instance_layout;
 mod locals;
 mod memories;
-mod references;
+mod residual;
 mod type_complexity;
 
 use libskrynia::boot::Kernel;
