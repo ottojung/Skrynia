@@ -24,7 +24,6 @@ fn truncate_grows_zeroes_and_shrinks() {
     assert!(r.read_byte(3).is_err());
     r.truncate(8).unwrap();
     assert_eq!(r.read_byte(3).unwrap(), 0);
-    assert!(r.truncate(super::MAX_RAM_BYTES + 1).is_err());
 }
 
 #[test]

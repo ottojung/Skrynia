@@ -26,3 +26,17 @@ fn scalar_ops_error_on_removed_range_after_shrink() {
     assert!(r.write_byte(50, 1).is_err());
     assert!(r.cas1(50, 0, 1).is_err());
 }
+
+#[test]
+fn oversize_truncate_is_range_error_without_mutation() {
+    let r = Ram::new();
+    r.truncate(4).unwrap();
+    r.write_byte(1, 7).unwrap();
+    let e = r.truncate(u64::MAX).unwrap_err();
+    assert_eq!(
+        crate::boot::vm::host::memory::map_fs(e),
+        crate::boot::vm::host::memory::E_RANGE
+    );
+    assert_eq!(r.len(), 4);
+    assert_eq!(r.read_byte(1).unwrap(), 7);
+}
