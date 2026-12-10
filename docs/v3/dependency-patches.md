@@ -32,6 +32,14 @@ published source revisions:
 - url: servo/rust-url, `d6ea13c5f8e7e6e627f6390161b3e185bda5e5ce`
   (`path_in_vcs` is `url`).
 
+`wasmi_collections` 2.0.5 is a pinned registry dependency, not a vendored
+directory. Its `StableVec` arena, which backs every Wasmi store arena, uses a
+fixed 32-bit bucket geometry with at most `2^32 - 32` items, and its string
+interner uses `u32` symbols. These are representation bounds of the pinned
+dependency, not kernel-selected policy, and host allocation failure precedes
+them in practice. The kernel adds no narrower bound; the [target
+ABI](target-abi.md) describes the host-sized handles above these arenas.
+
 ## Current source deltas
 
 Paths below are relative to each crate's src directory.
