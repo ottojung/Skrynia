@@ -38,6 +38,10 @@ async fn rejects_non_post_and_other_paths() {
     let res = app.clone().oneshot(req).await.unwrap();
     assert_eq!(res.status(), StatusCode::NOT_FOUND);
     let req = Request::post("/other").body(Body::empty()).unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::NOT_FOUND);
+    let target = format!("/{}?q={}", "a".repeat(70_000), "b".repeat(70_000));
+    let req = Request::post(target).body(Body::empty()).unwrap();
     let res = app.oneshot(req).await.unwrap();
     assert_eq!(res.status(), StatusCode::NOT_FOUND);
 }

@@ -93,8 +93,6 @@ pub(super) enum Parse {
     #[cfg(all(any(feature = "client", feature = "server"), feature = "http1"))]
     VersionH2,
     Uri,
-    #[cfg(all(feature = "http1", feature = "server"))]
-    UriTooLong,
     #[cfg(feature = "http1")]
     Header(Header),
     #[cfg(any(feature = "http1", feature = "http2"))]
@@ -187,14 +185,9 @@ impl Error {
     /// This is triggered when the message head (request line plus headers for
     /// HTTP/1, or header frame for HTTP/2) exceeds the configured
     /// [`max_buf_size`](crate::server::conn::http1::Builder::max_buf_size).
-    /// It also covers the case where the URI alone exceeds the internal
-    /// maximum URI length.
     #[cfg(all(feature = "http1", feature = "server"))]
     pub fn is_parse_too_large(&self) -> bool {
-        matches!(
-            self.inner.kind,
-            Kind::Parse(Parse::TooLarge) | Kind::Parse(Parse::UriTooLong)
-        )
+        matches!(self.inner.kind, Kind::Parse(Parse::TooLarge))
     }
 
     /// Returns true if this was an HTTP parse error caused by an invalid response status code or
@@ -505,8 +498,6 @@ impl Error {
             #[cfg(all(any(feature = "client", feature = "server"), feature = "http1"))]
             Kind::Parse(Parse::VersionH2) => "invalid HTTP version parsed (found HTTP2 preface)",
             Kind::Parse(Parse::Uri) => "invalid URI",
-            #[cfg(all(feature = "http1", feature = "server"))]
-            Kind::Parse(Parse::UriTooLong) => "URI too long",
             #[cfg(feature = "http1")]
             Kind::Parse(Parse::Header(Header::Token)) => "invalid HTTP header parsed",
             #[cfg(all(any(feature = "client", feature = "server"), feature = "http1"))]
