@@ -5,6 +5,7 @@ mod docs_fixtures;
 mod private;
 mod ram;
 mod safe_path;
+mod unusable_mode;
 use libskrynia::fs::{self, disk::DiskMode};
 #[test]
 fn disk_ops_modes_and_errors() {
