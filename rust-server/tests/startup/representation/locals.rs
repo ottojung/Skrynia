@@ -1,11 +1,11 @@
 #[test]
-fn scalar_locals_fill_the_frame_span() {
-    // 32768 i32 locals occupy 32768 cells of the u16 frame; reading the last
-    // one peaks at 32769 cells.
-    let locals = format!("(local {})", "i32 ".repeat(32768));
+fn scalar_locals_beyond_the_former_u16_frame_span() {
+    // 70000 i32 locals occupy 70000 cells; reading the last one peaks at
+    // 70001 cells, beyond the former u16 span.
+    let locals = format!("(local {})", "i32 ".repeat(70000));
     let wat = format!(
         r#"(module
-          (func $many {locals} (drop (local.get 32767)))
+          (func $many {locals} (drop (local.get 69999)))
           (func (export "skrynia_main") (param i32 i32) (result i32)
             (call $many)
             (i32.const 0)))"#
@@ -16,13 +16,13 @@ fn scalar_locals_fill_the_frame_span() {
 }
 
 #[test]
-fn simd_locals_fill_the_frame_span_in_cells() {
-    // A v128 local occupies two cells: 30000 of them use 60000 cells and
-    // reading the last one peaks at 60002, still within the u16 frame.
-    let locals = format!("(local {})", "v128 ".repeat(30000));
+fn simd_locals_beyond_the_former_v128_span_in_cells() {
+    // A v128 local occupies two cells: 40000 of them use 80000 cells and
+    // reading the last one peaks at 80002, beyond both former u16 spans.
+    let locals = format!("(local {})", "v128 ".repeat(40000));
     let wat = format!(
         r#"(module
-          (func $many {locals} (drop (local.get 29999)))
+          (func $many {locals} (drop (local.get 39999)))
           (func (export "skrynia_main") (param i32 i32) (result i32)
             (call $many)
             (i32.const 0)))"#

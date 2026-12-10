@@ -1,3 +1,4 @@
+mod call;
 mod features;
 mod func;
 mod locals;
