@@ -1,4 +1,4 @@
-use wasmtime::Caller;
+use wasmi::Caller;
 
 pub fn snapshot(
     c: &mut Caller<'_, crate::boot::vm::state::Vm>,

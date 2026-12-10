@@ -33,13 +33,13 @@ impl Signature {
         &self.results
     }
 
-    pub fn func_type(&self, engine: &wasmtime::Engine) -> wasmtime::FuncType {
-        wasmtime::FuncType::new(engine, ty::values(&self.params), ty::values(&self.results))
+    pub fn func_type(&self, _engine: &wasmi::Engine) -> wasmi::FuncType {
+        wasmi::FuncType::new(ty::values(&self.params), ty::values(&self.results))
     }
 
-    pub fn matches(&self, actual: &wasmtime::FuncType) -> bool {
-        let actual_params: String = actual.params().map(ty::letter).collect();
-        let actual_results: String = actual.results().map(ty::letter).collect();
+    pub fn matches(&self, actual: &wasmi::FuncType) -> bool {
+        let actual_params: String = actual.params().iter().map(|v| ty::letter(*v)).collect();
+        let actual_results: String = actual.results().iter().map(|v| ty::letter(*v)).collect();
         actual_params == self.params && actual_results == self.results
     }
 }

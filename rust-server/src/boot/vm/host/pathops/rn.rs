@@ -1,11 +1,11 @@
 type Vm = crate::boot::vm::state::Vm;
 
-pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
+pub fn add(linker: &mut wasmi::Linker<Vm>) -> Result<(), String> {
     linker
         .func_wrap(
             "skrynia_v3_1",
             "rename",
-            |mut c: wasmtime::Caller<'_, Vm>, ap: u64, al: u64, bp: u64, bl: u64| -> i32 {
+            |mut c: wasmi::Caller<'_, Vm>, ap: u64, al: u64, bp: u64, bl: u64| -> i32 {
                 let a = match crate::boot::vm::host::memory::read(&mut c, ap, al) {
                     Ok(x) => x,
                     Err(e) => return e,

@@ -16,8 +16,8 @@ pub(super) fn call(
     client: &reqwest::blocking::Client,
     url: &reqwest::Url,
     signature: &crate::Signature,
-    args: &[wasmtime::Val],
-) -> Result<Vec<wasmtime::Val>, String> {
+    args: &[wasmi::Val],
+) -> Result<Vec<wasmi::Val>, String> {
     let body = crate::sys::signature::encode(signature, args)?;
     let response = client
         .post(url.clone())

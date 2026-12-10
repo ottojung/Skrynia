@@ -1,4 +1,4 @@
-pub fn check(module: &wasmtime::Module) -> Result<(), String> {
+pub fn check(module: &wasmi::Module) -> Result<(), String> {
     for import in module.imports() {
         if import.module() == "syscall" {
             continue;
@@ -9,7 +9,7 @@ pub fn check(module: &wasmtime::Module) -> Result<(), String> {
         let (args, result) = super::signatures::expected(import.name())
             .ok_or_else(|| format!("root import forbidden: {}", import.name()))?;
         match import.ty() {
-            wasmtime::ExternType::Func(ty) if super::shape::matches(&ty, args, result) => {}
+            wasmi::ExternType::Func(ty) if super::shape::matches(ty, args, result) => {}
             _ => return Err(format!("root import has invalid type: {}", import.name())),
         }
     }

@@ -1,8 +1,8 @@
 impl super::Syscalls {
     pub(crate) fn link(
         mut self,
-        linker: &mut wasmtime::Linker<crate::boot::vm::state::Vm>,
-        module: &wasmtime::Module,
+        linker: &mut wasmi::Linker<crate::boot::vm::state::Vm>,
+        module: &wasmi::Module,
     ) -> Result<(), String> {
         let imports: std::collections::BTreeSet<_> = module
             .imports()

@@ -6,8 +6,8 @@ use std::sync::{
 
 #[test]
 fn failure_not_cached_and_retries() {
-    let eng = wasmtime::Engine::default();
-    let module = wasmtime::Module::new(&eng, &wat::parse_str("(module)").unwrap()).unwrap();
+    let eng = wasmi::Engine::default();
+    let module = wasmi::Module::new(&eng, wat::parse_str("(module)").unwrap()).unwrap();
     let cache = Cache::new();
     let calls = Arc::new(AtomicUsize::new(0));
     let n1 = calls.clone();

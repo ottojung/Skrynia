@@ -181,16 +181,27 @@ eval-depth, fuel or other discretionary limits. Actual host/hardware and ABI
 representation limits, memory safety, validation and correct failure semantics
 remain. See the authoritative userland-resource-metering intent record.
 
-**Current dependency gaps.** Wasmtime 27 supplies a 512 KiB synchronous
-stack guard by default. Its guard is relative to the stack pointer when
-a store is entered; a fresh nested store can recompute it. Raising this
-value to an arbitrary larger number does not implement a host boundary:
-the public Rust API can run on a smaller caller stack and overflow it
-before the guard triggers. The kernel therefore does not configure a stack
-budget or allocate a fixed larger thread stack. The inherited engine guard
-remains unresolved, not an accepted policy exception. The pinned
-WebAssembly parser also has implementation ceilings on function signatures
-and other module structures.
+**Current engine representation.** The kernel executes on Wasmi 2.0.5 with
+`memory64`, SIMD, validation and portable dispatch enabled. Wasmi keeps the
+value stack and call frames on the heap: the value stack grows with
+`try_reserve` and traps on allocation failure, while the frame vector uses
+ordinary allocation. Wasmi's stack limits default to 1000 frames and a 1 MB
+value stack; both are engine policy, so the kernel sets them to the
+representational maximum. It installs no fuel meter, call hook or resource
+limiter. Wasm recursion therefore does not consume native stack. Host
+callbacks and a nested eval still enter the engine from native code, so
+native stack growth across eval is an explicit residual, not something the
+heap stack removes.
+Start sections execute during instantiation through a non-resumable call.
+A start function can call back into the host and the parent instance, but it
+cannot suspend and resume. Start suspension matters only where it would
+remove native stack growth; it is not an independent ABI feature.
+The validator and instance layout inherit representation ceilings from
+wasmparser 0.228 and Wasmi: function parameters and results are capped at
+1000, memories at 100, function locals at 50000, a module at 1 GiB, and
+per-instance function, global, table, data and element handles have their own
+implementation counts. These are dependency representation limits, not
+kernel policy. Wasmi implements neither threads nor exception handling.
 
 The HTTP/1 connection builder disables the header-read timer. Byte buffers
 and headers (including chunked trailers) are configured at the Rust byte

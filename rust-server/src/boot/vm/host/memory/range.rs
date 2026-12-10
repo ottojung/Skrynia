@@ -1,5 +1,5 @@
 use std::ops::Range;
-use wasmtime::{Caller, Memory};
+use wasmi::{Caller, Memory};
 
 pub fn buffer(
     c: &mut Caller<'_, crate::boot::vm::state::Vm>,

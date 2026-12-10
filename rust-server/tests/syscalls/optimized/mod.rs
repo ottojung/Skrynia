@@ -1,6 +1,6 @@
 mod validation;
 use libskrynia::{EquivalentCall, Syscalls};
-use wasmtime::Val;
+use wasmi::Val;
 
 #[test]
 fn optimized_matches_http_result_and_names() {
@@ -17,7 +17,7 @@ fn optimized_matches_http_result_and_names() {
     );
     let http = Syscalls::http(&provider.url).unwrap();
     let optimized = Syscalls::optimized([EquivalentCall::new("double", "i", "i", |args| {
-        Ok(vec![Val::I32(args[0].unwrap_i32().wrapping_mul(2))])
+        Ok(vec![Val::I32(args[0].i32().unwrap().wrapping_mul(2))])
     })
     .unwrap()])
     .unwrap();

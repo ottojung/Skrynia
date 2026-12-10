@@ -5,7 +5,7 @@ pub mod read;
 mod seek;
 pub mod write;
 
-pub fn add(linker: &mut wasmtime::Linker<crate::boot::vm::state::Vm>) -> Result<(), String> {
+pub fn add(linker: &mut wasmi::Linker<crate::boot::vm::state::Vm>) -> Result<(), String> {
     bulk::add(linker)?;
     open::add(linker)?;
     read::add(linker)?;

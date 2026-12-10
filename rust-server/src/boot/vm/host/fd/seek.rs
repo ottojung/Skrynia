@@ -1,11 +1,11 @@
 type Vm = crate::boot::vm::state::Vm;
 
-pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
+pub fn add(linker: &mut wasmi::Linker<Vm>) -> Result<(), String> {
     linker
         .func_wrap(
             "skrynia_v3_1",
             "seek",
-            |mut c: wasmtime::Caller<'_, Vm>, fd: i32, shift: i64| -> i64 {
+            |mut c: wasmi::Caller<'_, Vm>, fd: i32, shift: i64| -> i64 {
                 let fs = c.data().fs.clone();
                 match fs.seek_rel(&mut c.data_mut().fds, crate::fs::Fd(fd), shift) {
                     Ok(pos) => i64::try_from(pos)
@@ -20,7 +20,7 @@ pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
         .func_wrap(
             "skrynia_v3_1",
             "truncate",
-            |mut c: wasmtime::Caller<'_, Vm>, fd: i32, size: u64| -> i32 {
+            |mut c: wasmi::Caller<'_, Vm>, fd: i32, size: u64| -> i32 {
                 let fs = c.data().fs.clone();
                 match fs.truncate_fd(&mut c.data_mut().fds, crate::fs::Fd(fd), size) {
                     Ok(()) => 0,

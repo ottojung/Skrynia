@@ -1,6 +1,6 @@
 use super::func::Selected;
 use super::link::Parent;
-use wasmtime::{Caller, FuncType, Instance, Module, Store};
+use wasmi::{Caller, FuncType, Instance, Module, Store};
 
 const ERR_IO: i64 = -5;
 

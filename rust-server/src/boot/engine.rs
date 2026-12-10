@@ -1,9 +1,12 @@
-use wasmtime::Config;
+use wasmi::Config;
 
-// Wasmtime's default synchronous stack guard remains an engine dependency
-// gap. Raising it above the actual caller stack is not a safe replacement.
+// Wasmi's stack limits default to 1000 frames and a 1 MB value stack. Those
+// are engine policy, not host bounds: raise them to the representational
+// maximum so only host memory remains as the boundary.
 pub fn engine_config() -> Config {
-    let mut cfg = Config::new();
+    let mut cfg = Config::default();
     cfg.wasm_memory64(true);
+    cfg.set_max_recursion_depth(usize::MAX);
+    cfg.set_max_stack_height(usize::MAX);
     cfg
 }

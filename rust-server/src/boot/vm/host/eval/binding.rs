@@ -1,6 +1,6 @@
-use wasmtime::FuncType;
+use wasmi::FuncType;
 
-pub fn single(module: &wasmtime::Module) -> Result<Option<FuncType>, i32> {
+pub fn single(module: &wasmi::Module) -> Result<Option<FuncType>, i32> {
     let mut found = None;
     for import in module.imports() {
         let ty = import.ty();

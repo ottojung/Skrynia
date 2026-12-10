@@ -9,7 +9,7 @@ Depend on the workspace package:
 ```toml
 [dependencies]
 libskrynia = { git = "https://github.com/ottojung/Skrynia" }
-wasmtime = "27"
+wasmi = "2.0.5"
 ```
 
 For a provider exposing `double(i32) -> i32`, the matching native example is:
@@ -19,8 +19,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     libskrynia::run_optimized(|| {
         Ok(libskrynia::Syscalls::optimized([
             libskrynia::EquivalentCall::new("double", "i", "i", |args| {
-                Ok(vec![wasmtime::Val::I32(
-                    args[0].unwrap_i32().wrapping_mul(2),
+                Ok(vec![wasmi::Val::I32(
+                    args[0].i32().unwrap().wrapping_mul(2),
                 )])
             })?,
         ])?)
@@ -34,7 +34,7 @@ parameters or results. The declared signatures and actual result values are
 checked before the values reach WASM.
 
 `EquivalentCall::with_context` additionally gives trusted in-process Rust
-code a mutable reference to the calling Wasmtime context, including the
+code a mutable reference to the calling Wasmi context, including the
 machine's shared RAM and descriptor table. A plain numeric address does not
 give an HTTP provider access to machine state; that remote access protocol
 is explicitly deferred.

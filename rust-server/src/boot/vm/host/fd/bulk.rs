@@ -1,5 +1,5 @@
 type Vm = crate::boot::vm::state::Vm;
-type Caller<'a> = wasmtime::Caller<'a, Vm>;
+type Caller<'a> = wasmi::Caller<'a, Vm>;
 
 fn transfer(mut c: Caller<'_>, fd: i32, ptr: u64, len: u64, write: bool) -> i64 {
     let (memory, span) = match crate::boot::vm::host::memory::buffer(&mut c, ptr, len) {
@@ -21,7 +21,7 @@ fn transfer(mut c: Caller<'_>, fd: i32, ptr: u64, len: u64, write: bool) -> i64 
     }
 }
 
-pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
+pub fn add(linker: &mut wasmi::Linker<Vm>) -> Result<(), String> {
     linker
         .func_wrap(
             "skrynia_v3_1",

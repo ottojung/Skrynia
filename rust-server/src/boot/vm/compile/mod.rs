@@ -1,3 +1,3 @@
-pub fn module(engine: &wasmtime::Engine, code: &[u8]) -> Result<wasmtime::Module, &'static str> {
-    wasmtime::Module::new(engine, code).map_err(|_| "invalid")
+pub fn module(engine: &wasmi::Engine, code: &[u8]) -> Result<wasmi::Module, &'static str> {
+    wasmi::Module::new(engine, code).map_err(|_| "invalid")
 }

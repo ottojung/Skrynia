@@ -2,7 +2,7 @@ use super::{Cache, flight::Flight};
 use std::sync::Arc;
 
 pub(super) enum Claim {
-    Ready(wasmtime::Module),
+    Ready(wasmi::Module),
     Wait(Arc<Flight>),
     Compile(Arc<Flight>),
 }

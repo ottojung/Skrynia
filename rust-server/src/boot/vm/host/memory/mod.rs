@@ -6,7 +6,7 @@ pub use range::buffer;
 pub use snapshot::read;
 
 pub fn write(
-    c: &mut wasmtime::Caller<'_, crate::boot::vm::state::Vm>,
+    c: &mut wasmi::Caller<'_, crate::boot::vm::state::Vm>,
     ptr: u64,
     src: &[u8],
 ) -> Result<(), i32> {

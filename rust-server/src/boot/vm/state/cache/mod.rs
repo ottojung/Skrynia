@@ -9,7 +9,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 pub struct Cache {
-    ready: Mutex<HashMap<[u8; 32], wasmtime::Module>>,
+    ready: Mutex<HashMap<[u8; 32], wasmi::Module>>,
     inflight: Mutex<HashMap<[u8; 32], Arc<Flight>>>,
 }
 impl Cache {
@@ -22,10 +22,10 @@ impl Cache {
     fn key(code: &[u8]) -> [u8; 32] {
         Sha256::digest(code).into()
     }
-    pub fn get(&self, code: &[u8]) -> Option<wasmtime::Module> {
+    pub fn get(&self, code: &[u8]) -> Option<wasmi::Module> {
         self.ready.lock().unwrap().get(&Self::key(code)).cloned()
     }
-    pub fn put(&self, code: &[u8], module: wasmtime::Module) {
+    pub fn put(&self, code: &[u8], module: wasmi::Module) {
         self.ready.lock().unwrap().insert(Self::key(code), module);
     }
     pub fn len(&self) -> usize {

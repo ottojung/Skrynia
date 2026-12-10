@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 impl super::Vm {
     pub fn new(
-        engine: wasmtime::Engine,
+        engine: wasmi::Engine,
         fs: Arc<crate::fs::Fs>,
         ram: Arc<crate::ram::Ram>,
         cache: Arc<super::Cache>,

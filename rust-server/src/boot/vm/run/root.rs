@@ -1,10 +1,10 @@
 pub fn call_root(
-    store: &mut wasmtime::Store<crate::boot::vm::state::Vm>,
-    inst: wasmtime::Instance,
+    store: &mut wasmi::Store<crate::boot::vm::state::Vm>,
+    inst: wasmi::Instance,
     input_fd: i32,
     output_fd: i32,
 ) -> Result<(), i32> {
-    let f: wasmtime::TypedFunc<(i32, i32), i32> = inst
+    let f: wasmi::TypedFunc<(i32, i32), i32> = inst
         .get_typed_func(&mut *store, "skrynia_main")
         .map_err(|_| crate::boot::vm::codes::ERR_FAULT)?;
     let status = f

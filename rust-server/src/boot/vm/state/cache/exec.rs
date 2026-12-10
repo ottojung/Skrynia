@@ -2,9 +2,9 @@ use super::{Cache, claim::Claim, guard::Guard};
 use std::sync::Arc;
 
 impl Cache {
-    pub fn compile<F>(&self, code: &[u8], f: F) -> Result<wasmtime::Module, &'static str>
+    pub fn compile<F>(&self, code: &[u8], f: F) -> Result<wasmi::Module, &'static str>
     where
-        F: FnOnce() -> Result<wasmtime::Module, &'static str>,
+        F: FnOnce() -> Result<wasmi::Module, &'static str>,
     {
         let key = Self::key(code);
         if let Some(m) = self.ready.lock().unwrap().get(&key).cloned() {

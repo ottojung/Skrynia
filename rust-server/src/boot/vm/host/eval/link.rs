@@ -1,5 +1,5 @@
 use super::func::Selected;
-use wasmtime::{Caller, Extern, Func, FuncType, Store};
+use wasmi::{Caller, Extern, Func, FuncType, Store};
 
 type Vm = crate::boot::vm::state::Vm;
 

@@ -7,12 +7,12 @@ mod run;
 mod snapshot;
 mod start;
 
-pub fn add(linker: &mut wasmtime::Linker<crate::boot::vm::state::Vm>) -> Result<(), String> {
+pub fn add(linker: &mut wasmi::Linker<crate::boot::vm::state::Vm>) -> Result<(), String> {
     linker
         .func_wrap(
             "skrynia_v3_1",
             "eval",
-            |mut c: wasmtime::Caller<'_, crate::boot::vm::state::Vm>,
+            |mut c: wasmi::Caller<'_, crate::boot::vm::state::Vm>,
              code: u64,
              code_size: u64,
              function: i32,

@@ -1,6 +1,6 @@
 use super::length::{count, frame_len};
 use super::{Signature, VERSION, tag};
-use wasmtime::Val;
+use wasmi::Val;
 
 /// Decode a reply against the exact declared result signature. The count and
 /// frame length are signature-derived; malformed or non-minimal frames fail

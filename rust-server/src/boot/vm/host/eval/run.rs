@@ -1,4 +1,4 @@
-use wasmtime::Caller;
+use wasmi::Caller;
 
 const ERR_INVAL: i64 = -3;
 

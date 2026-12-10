@@ -1,5 +1,5 @@
 use libskrynia::{EquivalentCall, Syscalls};
-use wasmtime::Val;
+use wasmi::Val;
 
 #[test]
 fn malformed_signature_is_rejected_before_invocation() {
