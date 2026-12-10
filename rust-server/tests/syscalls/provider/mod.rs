@@ -9,6 +9,7 @@ pub(super) struct Discovery {
     pub reply: Vec<u8>,
     pub request: Option<Vec<u8>>,
     pub response_headers: Vec<String>,
+    pub response_chunk_extension: Option<String>,
     pub response_trailers: Option<Vec<String>>,
 }
 

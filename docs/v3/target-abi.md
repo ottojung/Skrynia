@@ -216,8 +216,9 @@ carries, and insertion into the HeaderMap is fallible: repeated names share a
 map entry while keeping every duplicate value, and exhausting the map's
 actual entry capacity becomes a parse error instead of a panic. Chunked
 trailers have no separate default count or byte budget beyond the same
-representation. The pinned dependencies are Hyper 1.12.0, http 1.5.0 and
-httparse 1.10.1; the vendored Hyper carries the dynamic-slot and
+representation. Chunk extensions are ignored without a cumulative byte
+budget; malformed framing remains an error. The pinned dependencies are
+Hyper 1.12.0, http 1.5.0 and httparse 1.10.1; the vendored Hyper carries the dynamic-slot and
 fallible-insertion patch. The same patched parser serves the outbound reqwest
 client, so response headers and trailers are not capped by Hyper's former
 defaults. URI and header-name representations still have implementation

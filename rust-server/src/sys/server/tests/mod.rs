@@ -1,3 +1,4 @@
+mod extensions;
 mod headers;
 
 use super::transport;

@@ -15,11 +15,6 @@ use super::DecodedLength;
 
 use self::Kind::{Chunked, Eof, Length};
 
-/// Maximum amount of bytes allowed in chunked extensions.
-///
-/// This limit is currentlty applied for the entire body, not per chunk.
-const CHUNKED_EXTENSIONS_LIMIT: u64 = 1024 * 16;
-
 /// Maximum number of bytes allowed for all trailer fields in tests.
 #[cfg(test)]
 const TRAILER_LIMIT: usize = 1024 * 16;
@@ -41,7 +36,6 @@ enum Kind {
     Chunked {
         state: ChunkedState,
         chunk_len: u64,
-        extensions_cnt: u64,
         trailers_buf: Option<BytesMut>,
         trailers_cnt: usize,
         h1_max_headers: Option<usize>,
@@ -100,7 +94,6 @@ impl Decoder {
             kind: Kind::Chunked {
                 state: ChunkedState::new(),
                 chunk_len: 0,
-                extensions_cnt: 0,
                 trailers_buf: None,
                 trailers_cnt: 0,
                 h1_max_headers,
@@ -171,7 +164,6 @@ impl Decoder {
             Chunked {
                 state,
                 chunk_len,
-                extensions_cnt,
                 trailers_buf,
                 trailers_cnt,
                 h1_max_headers,
@@ -187,7 +179,6 @@ impl Decoder {
                         body,
                         StepArgs {
                             chunk_size: chunk_len,
-                            extensions_cnt,
                             chunk_buf: &mut buf,
                             trailers_buf,
                             trailers_cnt,
@@ -289,7 +280,6 @@ macro_rules! put_u8 {
 struct StepArgs<'args> {
     chunk_size: &'args mut u64,
     chunk_buf: &'args mut Option<Bytes>,
-    extensions_cnt: &'args mut u64,
     trailers_buf: &'args mut Option<BytesMut>,
     trailers_cnt: &'args mut usize,
     max_headers_cnt: usize,
@@ -307,7 +297,6 @@ impl ChunkedState {
         StepArgs {
             chunk_size,
             chunk_buf,
-            extensions_cnt,
             trailers_buf,
             trailers_cnt,
             max_headers_cnt,
@@ -322,7 +311,7 @@ impl ChunkedState {
             Start => ChunkedState::read_start(cx, body, chunk_size),
             Size => ChunkedState::read_size(cx, body, chunk_size),
             SizeLws => ChunkedState::read_size_lws(cx, body),
-            Extension => ChunkedState::read_extension(cx, body, extensions_cnt),
+            Extension => ChunkedState::read_extension(cx, body),
             SizeLf => ChunkedState::read_size_lf(cx, body, *chunk_size),
             Body => ChunkedState::read_body(cx, body, chunk_size, chunk_buf),
             BodyCr => ChunkedState::read_body_cr(cx, body),
@@ -426,7 +415,6 @@ impl ChunkedState {
     fn read_extension<R: MemRead>(
         cx: &mut Context<'_>,
         rdr: &mut R,
-        extensions_cnt: &mut u64,
     ) -> Poll<Result<ChunkedState, io::Error>> {
         trace!("read_extension");
         // We don't care about extensions really at all. Just ignore them.
@@ -441,17 +429,8 @@ impl ChunkedState {
                 io::ErrorKind::InvalidData,
                 "invalid chunk extension contains newline",
             ))),
-            _ => {
-                *extensions_cnt += 1;
-                if *extensions_cnt >= CHUNKED_EXTENSIONS_LIMIT {
-                    Poll::Ready(Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "chunk extensions over limit",
-                    )))
-                } else {
-                    Poll::Ready(Ok(ChunkedState::Extension))
-                }
-            } // no supported extensions
+            // Extension data is discarded, so there is no resource to meter.
+            _ => Poll::Ready(Ok(ChunkedState::Extension)), // no supported extensions
         }
     }
     fn read_size_lf<R: MemRead>(
@@ -668,7 +647,10 @@ fn decode_trailers(buf: &mut BytesMut, count: usize) -> Result<HeaderMap, io::Er
                 };
 
                 trailers.try_append(name, value).map_err(|_| {
-                    io::Error::new(io::ErrorKind::InvalidData, "trailers over HeaderMap capacity")
+                    io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "trailers over HeaderMap capacity",
+                    )
                 })?;
             }
 
@@ -750,7 +732,6 @@ mod tests {
             let mut state = ChunkedState::new();
             let rdr = &mut s.as_bytes();
             let mut size = 0;
-            let mut ext_cnt = 0;
             let mut trailers_cnt = 0;
             loop {
                 let result = futures_util::future::poll_fn(|cx| {
@@ -759,7 +740,6 @@ mod tests {
                         rdr,
                         StepArgs {
                             chunk_size: &mut size,
-                            extensions_cnt: &mut ext_cnt,
                             chunk_buf: &mut None,
                             trailers_buf: &mut None,
                             trailers_cnt: &mut trailers_cnt,
@@ -782,7 +762,6 @@ mod tests {
             let mut state = ChunkedState::new();
             let rdr = &mut s.as_bytes();
             let mut size = 0;
-            let mut ext_cnt = 0;
             let mut trailers_cnt = 0;
             loop {
                 let result = futures_util::future::poll_fn(|cx| {
@@ -791,7 +770,6 @@ mod tests {
                         rdr,
                         StepArgs {
                             chunk_size: &mut size,
-                            extensions_cnt: &mut ext_cnt,
                             chunk_buf: &mut None,
                             trailers_buf: &mut None,
                             trailers_cnt: &mut trailers_cnt,
@@ -934,14 +912,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_read_chunked_extensions_over_limit() {
-        // construct a chunked body where each individual chunked extension
-        // is totally fine, but combined is over the limit.
-        let per_chunk = super::CHUNKED_EXTENSIONS_LIMIT * 2 / 3;
+    async fn test_read_chunked_extensions_are_ignored() {
+        // The extensions collectively exceed the former cumulative budget.
+        let per_chunk = 12 * 1024;
         let mut scratch = vec![];
         for _ in 0..2 {
             scratch.extend(b"1;");
-            scratch.extend(b"x".repeat(per_chunk as usize));
+            scratch.extend(b"x".repeat(per_chunk));
             scratch.extend(b"\r\nA\r\n");
         }
         scratch.extend(b"0\r\n\r\n");
@@ -956,12 +933,13 @@ mod tests {
             .expect("unknown frame type");
         assert_eq!(&buf1[..], b"A");
 
-        let err = decoder
+        let buf2 = decoder
             .decode_fut(&mut mock_buf)
             .await
-            .expect_err("decode2");
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(err.to_string(), "chunk extensions over limit");
+            .expect("decode2")
+            .into_data()
+            .expect("unknown frame type");
+        assert_eq!(&buf2[..], b"A");
     }
 
     #[cfg(not(miri))]

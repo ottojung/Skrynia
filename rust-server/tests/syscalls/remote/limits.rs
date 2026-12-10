@@ -31,3 +31,19 @@ fn response_trailers_beyond_old_defaults_are_accepted() {
     assert!(libskrynia::Syscalls::http(&provider.url).is_ok());
     provider.join();
 }
+
+#[test]
+fn ignored_response_chunk_extension_has_no_byte_budget() {
+    let provider = super::super::provider::start(
+        super::super::provider::Discovery {
+            status: 200,
+            body: super::super::provider::DOUBLE.into(),
+            response_chunk_extension: Some(format!("ext={}", "x".repeat(32 * 1024))),
+            response_trailers: Some(vec![]),
+            ..Default::default()
+        },
+        2,
+    );
+    assert!(libskrynia::Syscalls::http(&provider.url).is_ok());
+    provider.join();
+}

@@ -17,7 +17,11 @@ pub(super) fn write(
         head.push_str("Transfer-Encoding: chunked\r\n\r\n");
         socket.write_all(head.as_bytes())?;
         if !body.is_empty() {
-            write!(socket, "{:x}\r\n", body.len())?;
+            write!(socket, "{:x}", body.len())?;
+            if let Some(extension) = &discovery.response_chunk_extension {
+                write!(socket, ";{extension}")?;
+            }
+            socket.write_all(b"\r\n")?;
             socket.write_all(body)?;
             socket.write_all(b"\r\n")?;
         }
