@@ -59,7 +59,9 @@ impl TableType {
         min: u64,
         max: Option<u64>,
     ) -> Self {
-        let absolute_max = index_ty.max_size();
+        // Unlike linear memory bytes, a table's *element count* must be
+        // representable in its address type: table.size returns that count.
+        let absolute_max = index_ty.max_size() - 1;
         assert!(u128::from(min) <= absolute_max);
         max.inspect(|&max| {
             assert!(min <= max && u128::from(max) <= absolute_max);
@@ -136,5 +138,26 @@ impl TableType {
             (Some(max), Some(other_max)) => max <= other_max,
             _ => false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn table_count_uses_the_full_address_type_but_not_one_more() {
+        let t = TableType::new(RefType::Func, u32::MAX, Some(u32::MAX));
+        assert_eq!(t.minimum(), u64::from(u32::MAX));
+        assert_eq!(t.maximum(), Some(u64::from(u32::MAX)));
+        let t = TableType::new64(RefType::Func, u64::MAX, Some(u64::MAX));
+        assert_eq!(t.minimum(), u64::MAX);
+        assert_eq!(t.maximum(), Some(u64::MAX));
+    }
+
+    #[test]
+    #[should_panic]
+    fn internal_table32_constructor_rejects_unrepresentable_count() {
+        TableType::new_impl(RefType::Func, IndexType::I32, 1 << 32, None);
     }
 }
