@@ -133,3 +133,17 @@ and run the relevant positive machine-semantic tests as well as
 `make test`. Preserve accurate representation and feature constraints
 in the [target ABI](target-abi.md); a larger arbitrary constant is not
 a solution. Upstream style and layout are retained in third-party sources.
+
+## Executable dependency regression suite
+
+`make vendor-test` runs the patched Wasmi, wasmi_core, wasmi_ir and core
+wasmparser unit/integration tests, including the synthetic full-width
+reference and type-index regressions. `make test` includes this target:
+Cargo's normal kernel tests do not execute dependency-private tests. The
+independent `vendor/Cargo.lock` pins test-only dependencies without
+changing the production lockfile. Use the kernel's portable dispatcher,
+memory64, SIMD and core validation configuration; `wat` is only enabled
+for testing. Component-only wasmparser tests are gated on that inactive
+feature, and the upstream test manifest declares its WAT fixture dependency.
+The parser's empty-iterator checks assert emptiness without ambiguous type
+inference. None of these test harness changes adds a production policy.

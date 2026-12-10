@@ -42,8 +42,8 @@ fn new_works() {
     assert_eq!(map.len(), 0);
     assert!(map.iter().eq([]));
     assert!(map.keys().eq([].iter()));
-    assert!(map.values().eq([].iter()));
-    assert!(map.values_mut().eq([].iter()));
+    assert!(map.values().next().is_none());
+    assert!(map.values_mut().next().is_none());
     assert!(map.iter_mut().eq([]));
     assert!(map.into_iter().eq([]));
 }
@@ -92,8 +92,8 @@ fn clear_works() {
     assert_eq!(map.len(), 0);
     assert!(map.iter().eq([]));
     assert!(map.keys().eq([].iter()));
-    assert!(map.values().eq([].iter()));
-    assert!(map.values_mut().eq([].iter()));
+    assert!(map.values().next().is_none());
+    assert!(map.values_mut().next().is_none());
     assert!(map.iter_mut().eq([]));
     assert!(map.into_iter().eq([]));
 }

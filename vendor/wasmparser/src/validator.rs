@@ -1559,10 +1559,13 @@ mod tests {
         assert_eq!(types.function_count(), 1);
         assert_eq!(types.tag_count(), 1);
         assert_eq!(types.element_count(), 1);
-        assert_eq!(types.module_count(), 0);
-        assert_eq!(types.component_count(), 0);
-        assert_eq!(types.core_instance_count(), 0);
-        assert_eq!(types.value_count(), 0);
+        #[cfg(feature = "component-model")]
+        {
+            assert_eq!(types.module_count(), 0);
+            assert_eq!(types.component_count(), 0);
+            assert_eq!(types.core_instance_count(), 0);
+            assert_eq!(types.value_count(), 0);
+        }
 
         let id = types.core_type_at_in_module(0);
         let ty = types[id].unwrap_func();
@@ -1620,6 +1623,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg(feature = "component-model")]
     #[test]
     fn test_type_id_aliasing() -> Result<()> {
         let bytes = wat::parse_str(
@@ -1654,6 +1658,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg(feature = "component-model")]
     #[test]
     fn test_type_id_exports() -> Result<()> {
         let bytes = wat::parse_str(

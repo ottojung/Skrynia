@@ -1415,6 +1415,7 @@ mod tests {
         p
     }
 
+    #[cfg(feature = "component-model")]
     fn parser_after_component_header() -> Parser {
         let mut p = Parser::default();
         assert_matches!(
@@ -1674,6 +1675,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "component-model")]
     #[test]
     fn single_module() {
         let mut p = parser_after_component_header();
@@ -1726,6 +1728,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "component-model")]
     #[test]
     fn nested_section_too_big() {
         let mut p = parser_after_component_header();

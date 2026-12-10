@@ -1,6 +1,12 @@
-.PHONY: test build lint check docker-build source-check
-test: source-check lint
+.PHONY: test build lint check docker-build source-check vendor-test
+test: source-check lint vendor-test
 	cargo test --locked --lib --bins --tests --examples
+
+vendor-test:
+	cargo test --locked --manifest-path vendor/Cargo.toml -p wasmi@2.0.5 --no-default-features --features stable,std,wat,validate,memory64,simd,portable-dispatch --release --lib --test mod
+	cargo test --locked --manifest-path vendor/Cargo.toml -p wasmi_core@2.0.5 --features simd,memory64 --release --lib
+	cargo test --locked --manifest-path vendor/Cargo.toml -p wasmi_ir@2.0.5 --features simd,memory64 --release --lib
+	cargo test --locked --manifest-path vendor/Cargo.toml -p wasmparser@0.228.0 --no-default-features --features std,validate,features,simd --release --lib
 
 lint:
 	cargo fmt --all -- --check
