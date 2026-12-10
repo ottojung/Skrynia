@@ -45,7 +45,10 @@ impl LocalsRegistry {
     }
 
     /// The maximum number of local variables per function.
-    const LOCAL_VARIABLES_MAX: usize = 30_000;
+    ///
+    /// Function slots are addressed by a `u16` span, which is the actual
+    /// representation bound; there is no smaller engine policy.
+    const LOCAL_VARIABLES_MAX: usize = u16::MAX as usize;
 
     /// The maximum number of local variables in the fast `tys_first` vector.
     const FIRST_TYS_MAX: usize = 100;

@@ -3,24 +3,33 @@
 
 use core::fmt;
 
-const MAX_MODULE_SIZE: usize = 1_073_741_824; // 1 GiB
-const MAX_TYPE_COUNT: usize = 1_000_000;
-const MAX_IMPORT_COUNT: usize = 1_000_000;
-const MAX_FUNC_COUNT: usize = 1_000_000;
-const MAX_FUNC_PARAM_COUNT: usize = 1_000;
-const MAX_FUNC_RESULT_COUNT: usize = 1_000;
-const MAX_TABLE_COUNT: usize = 100_000;
-const MAX_TABLE_SIZE: usize = 10_000_000;
-const MAX_TABLE_INIT_SIZE: usize = 10_000_000;
-const MAX_MEMORY_COUNT: usize = 100;
-const MAX_GLOBAL_COUNT: usize = 1_000_000;
-const MAX_EXPORT_COUNT: usize = 1_000_000;
-const MAX_ELEM_COUNT: usize = 100_000;
-const MAX_ELEM_SIZE: usize = 10_000_000;
-const MAX_FUNC_LOCAL_COUNT: usize = 50_000;
-const MAX_FUNC_BODY_SIZE: usize = 7_654_321;
-const MAX_DATA_COUNT: usize = 1_000_000;
-const MAX_DATA_SIZE: usize = 1_000_000;
+// Skrynia carries the Founder correction that kernel resource policy is
+// forbidden. Every count below is an index or length in the WebAssembly
+// binary format, whose fields are u32, so u32::MAX is the actual
+// representational bound. The module byte stream is only bounded by the
+// host address space. These are not tunable policy values.
+
+/// The wasm binary has u32-sized index spaces and section lengths.
+const MAX: usize = u32::MAX as usize;
+
+const MAX_MODULE_SIZE: usize = usize::MAX;
+const MAX_TYPE_COUNT: usize = MAX;
+const MAX_IMPORT_COUNT: usize = MAX;
+const MAX_FUNC_COUNT: usize = MAX;
+const MAX_FUNC_PARAM_COUNT: usize = MAX;
+const MAX_FUNC_RESULT_COUNT: usize = MAX;
+const MAX_TABLE_COUNT: usize = MAX;
+const MAX_TABLE_SIZE: usize = MAX;
+const MAX_TABLE_INIT_SIZE: usize = MAX;
+const MAX_MEMORY_COUNT: usize = MAX;
+const MAX_GLOBAL_COUNT: usize = MAX;
+const MAX_EXPORT_COUNT: usize = MAX;
+const MAX_ELEM_COUNT: usize = MAX;
+const MAX_ELEM_SIZE: usize = MAX;
+const MAX_FUNC_LOCAL_COUNT: usize = MAX;
+const MAX_FUNC_BODY_SIZE: usize = MAX;
+const MAX_DATA_COUNT: usize = MAX;
+const MAX_DATA_SIZE: usize = MAX;
 
 #[derive(Debug, Copy, Clone)]
 pub enum LimitsError {

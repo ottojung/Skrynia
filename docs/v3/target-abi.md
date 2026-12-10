@@ -197,12 +197,15 @@ Instantiation is split from start execution: the instance is created first,
 then its start function runs through the same resumable driver as any other
 call. A start function can therefore suspend at a host boundary and resume,
 including calling back into the parent instance.
-The validator and instance layout inherit representation ceilings from
-wasmparser 0.228 and Wasmi: function parameters and results are capped at
-1000, memories at 100, function locals at 50000, a module at 1 GiB, and
-per-instance function, global, table, data and element handles have their own
-implementation counts. These are dependency representation limits, not
-kernel policy. Wasmi implements neither threads nor exception handling.
+The engine's own representations bound module shapes. Wasmi addresses
+function stack slots and its function-type buffer with `u16` spans, so a
+function's combined parameters and results, and its locals plus operand
+slots, must fit that span; the register layout makes the practical local
+bound roughly half the span. Instance handles are `u32`, and wasm binary
+index spaces and section lengths are `u32`. The kernel adds no smaller cap,
+and the vendored Wasmi and wasmparser constants are set to those
+representational maxima instead of their former JS-API defaults. Wasmi
+implements neither threads nor exception handling.
 
 The HTTP/1 connection builder disables the header-read timer. Byte buffers
 and headers (including chunked trailers) are configured at the Rust byte

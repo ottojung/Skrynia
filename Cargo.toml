@@ -7,3 +7,5 @@ panic = "abort"
 
 [patch.crates-io]
 wasmi = { path = "vendor/wasmi" }
+wasmparser = { path = "vendor/wasmparser" }
+wasmi_core = { path = "vendor/wasmi_core" }

@@ -50,4 +50,5 @@ mod exports;
 mod imports;
 mod qualify;
 mod regular;
+mod representation;
 mod roots;
