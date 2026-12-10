@@ -231,6 +231,19 @@ instead of wrapping and aliasing an earlier identity. These are
 representation choices, not additional limits required by the native machine
 ABI or physical hardware. Wasm module index spaces and section lengths
 themselves are `u32`.
+The arena storage behind those handles uses the same host-width
+representation. `StableVec`, which backs each store arena, derives its
+bucket count from `usize::BITS`: buckets double from 32 items to a
+largest bucket of `1 << (usize::BITS - 1)` items, addressing
+`usize::MAX - 31` items in total, with checked index/length arithmetic;
+it rejects only that representational maximum, which host allocation
+failure precedes in practice. The linker's string interner likewise
+returns host-`usize` symbols — string indices in the default backend and
+buffer byte offsets in the optional hash backend — and an import key is
+the pair of module and name symbols, so there is no `u32` symbol or
+packed-pair ceiling. The collections crate's explicit narrower
+arena-key types remain caller-selected types with fallible conversion;
+no engine handle uses them.
 The WebAssembly table-size count is bounded by the unsigned value of its
 address type (2^32 - 1 or 2^64 - 1 elements), not by the byte capacity of
 linear memory. This is a machine semantic, not discretionary resource

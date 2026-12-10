@@ -11,6 +11,7 @@ The original crate archive checksums are:
 | Package | Version | Registry SHA-256 |
 |---|---|---|
 | wasmi | 2.0.5 | `406e07c65b4c51dfeea29dda06f71ea75e1ae25b94bace2796c49ccfac6e09fe` |
+| wasmi_collections | 2.0.5 | `11dbb1e7017984d2592ffd5f9b2f9bf8ed7b7b23ec156d3642600d69bd5e92c2` |
 | wasmi_core | 2.0.5 | `dff91fd40890cd8320b85e33c8fcb0568da7c50faef718d193aa4415c68e4e91` |
 | wasmi_ir | 2.0.5 | `98aba37942d3cdf12c2abfa986dd4f7f7c47bec56c6d2e550cff86b5c27e0d5a` |
 | wasmparser | 0.228.0 | `4abf1132c1fdf747d56bbc1bb52152400c70f336870f968b85e89ea422198ae3` |
@@ -23,7 +24,7 @@ local patched directories. The licenses shipped with the archives are
 preserved; for Wasmi and wasmparser the archives omit the repository-level
 license files, so the corresponding files are included from their exact
 published source revisions:
-- wasmi, wasmi_core and wasmi_ir: wasmi-labs/wasmi, `b3e24c1ceb635df8248406784ff6970a550b8013`.
+- wasmi, wasmi_collections, wasmi_core and wasmi_ir: wasmi-labs/wasmi, `b3e24c1ceb635df8248406784ff6970a550b8013`.
 - wasmparser: bytecodealliance/wasm-tools, `e66235859a6ec0502bf6f9dcc358953eda4cafcc`.
 - Hyper: hyperium/hyper, `7f67699ce32d717081deb7018b4da7d679277ac0`.
 - http: hyperium/http; archive VCS metadata reports
@@ -42,9 +43,10 @@ Paths below are relative to each crate's src directory.
   overflow-free power-of-two bucket geometry and fallible bucket allocation;
   `engine/func_types.rs` and `module/{mod,parser}.rs` use host-sized
   deduplicated function-type and engine-function handles distinct from Wasm
-  `u32` indices. The `wasmi_collections` arena key already supports `usize`,
-  so no new crate patch was needed for the deduplicated type and store-local
-  handle keys.
+  `u32` indices, backed by the host-`usize` arena keys of the patched
+  `wasmi_collections` crate below. `linker.rs` stores an import key as its
+  two host-sized module and name symbols instead of packing two `u32`
+  symbols into one `u64`; the derived lexicographic ordering is unchanged.
   `engine/translator/func/mod.rs` sizes a function frame from the translator's
   maximum stack offset, which already contains the local cells, instead of
   counting the locals twice.
@@ -76,6 +78,29 @@ Paths below are relative to each crate's src directory.
   `engine/executor/handler/state.rs` initializes new value-stack cells
   after reserving capacity, satisfying Rust's Vec element validity
   invariant without adding a stack budget or changing the guest ABI.
+- **wasmi_collections:** `arena/stable_vec.rs` derives its bucket count
+  from `usize::BITS` instead of a fixed 27: buckets double from 32 items
+  to a largest bucket of `1 << (usize::BITS - 1)` items, addressing
+  `usize::MAX - (32 - 1)` items in total (27 buckets is the derived value
+  on a 32-bit host). `locate` uses host-`usize` checked addition instead
+  of widening to `u64`, `push` rejects the representational maximum
+  before locating and increments the length with checked addition, and
+  the bucket-size helper checks the bucket index before shifting.
+  Bucket sizes for existing indices, insertion order and stable element
+  addresses are unchanged. `string_interner.rs` represents `Sym` as the
+  host `usize` instead of `u32`; the narrowing `from_u32`/`into_u32`
+  conversions are removed and `from_usize`/`into_usize` round-trip every
+  host value. The BTree backend's symbols are string indices and the
+  optional hash backend's symbols are buffer byte offsets; both are now
+  host-width, and the hash backend's `Symbol::try_from_usize` accepts
+  every host index. The crate's explicit narrower arena-key types
+  (`u32`, `NonZero<u32>`) are unchanged caller-selected key types with
+  fallible `from_usize`; no vendored Wasmi handle uses them, so they do
+  not cap the store arenas. Tests exercise synthetic bucket geometry and
+  `locate` round-trips at every bucket boundary including the last
+  representable index (without allocating the buckets), a checked
+  failure one index past it, `Sym` round-trips at `usize::MAX`, and
+  interner deduplication/resolution under both backends.
 - **wasmi_ir:** `index.rs`, `encode.rs` and `decode/mod.rs` represent every
   instance address (`FuncAddr`, `GlobalAddr`, `MemoryAddr`, `TableAddr`,
   `DataAddr`, `ElemAddr`) as the host `usize` of the aggregate instance-handle
@@ -136,10 +161,12 @@ a solution. Upstream style and layout are retained in third-party sources.
 
 ## Executable dependency regression suite
 
-`make vendor-test` runs the patched Wasmi, wasmi_core, wasmi_ir and core
-wasmparser unit/integration tests, including the synthetic full-width
-reference and type-index regressions, and the patched HTTP and URL library
-tests with their HeaderMap and URL unit suites. Hyper parser behavior is
+`make vendor-test` runs the patched Wasmi, wasmi_collections, wasmi_core,
+wasmi_ir and core wasmparser unit/integration tests, including the
+synthetic full-width reference and type-index regressions, the
+`wasmi_collections` host-geometry and interner-symbol regressions in both
+its default and `hash-collections` configurations, and the patched HTTP
+and URL library tests with their HeaderMap and URL unit suites. Hyper parser behavior is
 exercised through the kernel HTTP integration tests rather than a separate
 Hyper test workspace. `make test` includes this target:
 Cargo's normal kernel tests do not execute dependency-private tests. The
