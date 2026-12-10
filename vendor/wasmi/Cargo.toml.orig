@@ -73,7 +73,7 @@ auto-dispatch = []
 portable-dispatch = []
 # Enables an indirect dispatch scheme using op-codes instead of
 # embedded function pointers for more compact bytecode.
-indirect-dispatch = ["wasmi_ir/slot16"]
+indirect-dispatch = []
 
 # Enables extra checks performed during Wasmi bytecode execution.
 #

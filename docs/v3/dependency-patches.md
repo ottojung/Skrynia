@@ -49,15 +49,21 @@ Paths below are relative to each crate's src directory.
   `engine/executor/handler/{args,exec}.rs` use host-sized signed branch
   displacements and derive encoded branch-table entry sizes from the IR.
   `engine/translator/func/mod.rs` carries the full `u32` linear-memory
-  address instead of narrowing it to `u16`.
+  address instead of narrowing it to `u16`. Function stack slots, frame
+  spans, branch/call/return spans and compiled-function entries use host
+  `usize` cell indices and lengths, and local registration has no smaller
+  engine cap.
 - **wasmi_ir:** `index.rs`, `encode.rs` and `decode/mod.rs` represent
   `MemoryAddr` as `u32`, matching the Wasm memory index space and the
   instance layout; `error.rs` drops the now-unreachable narrowing error.
   `primitive.rs`, `span.rs`, `encode.rs` and `decode/mod.rs` use
   `isize` branch displacements and explicit encoded entry sizes.
+  Stack slots are host `usize` cell indices, and `SlotSpan`,
+  `BoundedSlotSpan`, `FixedSlotSpan` and `Local` lengths are `usize`.
+  The `slot16` alternate representation is removed.
   `tests.rs` checks full-width index and displacement roundtrips.
-- **wasmi_core:** `func_type.rs` uses the independent parameter and result
-  count representation; their heap-buffer length is not a u16 count.
+- **wasmi_core:** `func_type.rs` uses the independent `u32` parameter and
+  result count representation; their heap-buffer length is a host `usize`.
 - **wasmparser:** `limits.rs` replaces artificial core module limits with
   representational bounds. The expanded import/export type-size counter
   and packed type metadata in `validator.rs` and `validator/{core,types}.rs`

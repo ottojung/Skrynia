@@ -53,7 +53,7 @@ fn branch_offset_and_branch_table_target_use_host_width() {
         );
         assert!(bytes.is_empty());
 
-        let results = SlotSpan::new(Slot::from(5u16));
+        let results = SlotSpan::new(Slot::from(5usize));
         encoder.0.clear();
         BranchTableTarget::new(results, offset)
             .encode(&mut encoder)

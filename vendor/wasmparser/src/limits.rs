@@ -20,8 +20,8 @@
 // Skrynia carries the Founder correction that kernel resource policy is
 // forbidden. Every count below is an index or length in the WebAssembly
 // binary format, whose fields are u32, so u32::MAX is the actual
-// representational bound. Parameters and results are bounded by Wasmi's
-// independently represented u16 function parameter and result counts.
+// representational bound. Parameters and results use the same u32 counts
+// as the Wasm binary format.
 // The upstream GC subtype-depth bound is retained in inactive validation
 // paths: Skrynia does not enable the GC or function-references proposals.
 // It is an upstream representation constraint, not a host hardware bound.
@@ -39,8 +39,8 @@ pub const MAX_WASM_DATA_SEGMENTS: usize = MAX;
 pub const MAX_WASM_STRING_SIZE: usize = MAX;
 pub const MAX_WASM_FUNCTION_SIZE: usize = MAX;
 pub const MAX_WASM_FUNCTION_LOCALS: usize = MAX;
-pub const MAX_WASM_FUNCTION_PARAMS: usize = u16::MAX as usize;
-pub const MAX_WASM_FUNCTION_RETURNS: usize = u16::MAX as usize;
+pub const MAX_WASM_FUNCTION_PARAMS: usize = MAX;
+pub const MAX_WASM_FUNCTION_RETURNS: usize = MAX;
 pub const _MAX_WASM_TABLE_SIZE: usize = usize::MAX;
 pub const MAX_WASM_TABLE_ENTRIES: usize = usize::MAX;
 pub const MAX_WASM_TABLES: usize = MAX;

@@ -115,12 +115,12 @@ pub trait Decode: Sized {
 impl Decode for BoundedSlotSpan {
     fn decode<D: Decoder>(decoder: &mut D) -> Result<Self, DecodeError> {
         let span = SlotSpan::decode(decoder)?;
-        let len = u16::decode(decoder)?;
+        let len = usize::decode(decoder)?;
         Ok(Self::new(span, len))
     }
 }
 
-impl<const N: u16> Decode for FixedSlotSpan<N> {
+impl<const N: usize> Decode for FixedSlotSpan<N> {
     fn decode<D: Decoder>(decoder: &mut D) -> Result<Self, DecodeError> {
         let span = SlotSpan::decode(decoder)?;
         Self::new(span).map_err(|_| DecodeError::InvalidBitPattern)
@@ -260,7 +260,7 @@ impl<const N: u8> Decode for ImmLaneIdx<N> {
     }
 }
 
-impl<const N: u16> Decode for Local<N> {
+impl<const N: usize> Decode for Local<N> {
     #[inline]
     fn decode<D: Decoder>(_decoder: &mut D) -> Result<Self, DecodeError> {
         Ok(Self::default())

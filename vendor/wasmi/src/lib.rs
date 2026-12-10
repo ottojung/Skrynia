@@ -138,6 +138,7 @@ mod core {
         Fuel,
         FuelCostsProvider,
         FuncType as CoreFuncType,
+        FuncTypeError,
         Global as CoreGlobal,
         IndexType,
         IntoShiftAmount,

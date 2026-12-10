@@ -48,13 +48,13 @@ impl IntoLocalIdx for &'_ LocalOperand {
 #[derive(Debug, Default)]
 pub struct StackLayout {
     /// The cell offsets of each local variable of the function.
-    local_offsets: Vec<u16>,
+    local_offsets: Vec<usize>,
     /// The minimum cell offset for temporary operands.
     ///
     /// # Note
     ///
     /// This offset is always the smallest offset greater than all local offsets.
-    min_temp_offset: u16,
+    min_temp_offset: usize,
 }
 
 impl Reset for StackLayout {
@@ -79,11 +79,10 @@ impl StackLayout {
         let cells_per_local = required_cells_for_ty(ty);
         let err_too_many_slots = || Error::from(TranslationError::AllocatedTooManySlots);
         let delta_offset = amount
-            .checked_mul(usize::from(cells_per_local))
+            .checked_mul(cells_per_local)
             .ok_or_else(err_too_many_slots)?;
-        usize::from(self.min_temp_offset)
+        self.min_temp_offset
             .checked_add(delta_offset)
-            .filter(|&new_max| new_max <= usize::from(u16::MAX))
             .ok_or_else(err_too_many_slots)?;
         for _ in 0..amount {
             self.local_offsets.push(self.min_temp_offset);
@@ -97,7 +96,7 @@ impl StackLayout {
     /// Returns `None` if the [`Slot`] is unknown to the [`Stack`].
     #[must_use]
     pub fn stack_space(&self, slot: Slot) -> StackSpace {
-        let index = u16::from(slot);
+        let index = usize::from(slot);
         if index < self.min_temp_offset {
             return StackSpace::Local;
         }
@@ -116,10 +115,9 @@ impl StackLayout {
             (u32::from(index) as usize) < self.len_locals(),
             "out of bounds local operand index: {index:?}"
         );
-        let Ok(index) = u16::try_from(u32::from(index)) else {
-            return Err(Error::from(TranslationError::AllocatedTooManySlots));
-        };
-        let offset = self.local_offsets[usize::from(index)];
+        let index = usize::try_from(u32::from(index))
+            .expect("a u32 local index is representable as a host index");
+        let offset = self.local_offsets[index];
         Ok(Slot::from(offset))
     }
 }

@@ -131,16 +131,16 @@ pub struct OperandStack {
     /// This field is required to optimize [`OperandStack::preserve_all_locals`].
     len_locals: usize,
     /// The total number of stack slots used for locals.
-    local_slots: u16,
+    local_slots: usize,
     /// The current top-most temporary stack offset.
     ///
     /// # Note
     ///
     /// - This is used and advanced for the next operand pushed to the stack.
     /// - Upon popping an operand this offset is decreased.
-    temp_offset: u16,
+    temp_offset: usize,
     /// The maximum recorded temporary stack offset.
-    max_offset: u16,
+    max_offset: usize,
     /// Information about the registers that are in use.
     regs: RegisterMap,
 }
@@ -282,9 +282,6 @@ impl OperandStack {
     pub fn register_locals(&mut self, amount: usize, ty: ValType) -> Result<(), Error> {
         self.local_heads.register(amount)?;
         let cells_per_item = required_cells_for_ty(ty);
-        let Ok(amount) = u16::try_from(amount) else {
-            return Err(Error::from(TranslationError::TooManyLocalVariables));
-        };
         let required_cells = amount
             .checked_mul(cells_per_item)
             .ok_or_else(|| Error::from(TranslationError::AllocatedTooManySlots))?;
@@ -360,7 +357,7 @@ impl OperandStack {
     }
 
     /// Returns the total number of stack slots used for locals.
-    pub fn get_local_slots(&self) -> u16 {
+    pub fn get_local_slots(&self) -> usize {
         self.local_slots
     }
 
@@ -369,7 +366,7 @@ impl OperandStack {
     /// # Errors
     ///
     /// Returns an error if too many local slots are in use.
-    fn push_local_slots(&mut self, delta: u16) -> Result<(), Error> {
+    fn push_local_slots(&mut self, delta: usize) -> Result<(), Error> {
         debug_assert_eq!(self.local_slots, self.max_offset);
         let Some(new_value) = self.local_slots.checked_add(delta) else {
             return Err(Error::from(TranslationError::AllocatedTooManySlots));
@@ -387,7 +384,7 @@ impl OperandStack {
     /// # Errors
     ///
     /// Returns an error if the new temporary offset is out of bounds.
-    fn push_temp_offset(&mut self, delta: u16) -> Result<SlotSpan, Error> {
+    fn push_temp_offset(&mut self, delta: usize) -> Result<SlotSpan, Error> {
         let old_offset = self.temp_offset;
         let Some(new_value) = old_offset.checked_add(delta) else {
             return Err(Error::from(TranslationError::AllocatedTooManySlots));
@@ -403,9 +400,6 @@ impl OperandStack {
     ///
     /// If the temporary offset would drop below zero.
     fn pop_temp_offset(&mut self, delta: usize) -> Result<(), Error> {
-        let Ok(delta) = u16::try_from(delta) else {
-            return Err(Error::from(TranslationError::AllocatedTooManySlots));
-        };
         self.temp_offset = self.temp_offset.checked_sub(delta).unwrap_or_else(|| {
             panic!(
                 "underflow in `pop_temp_offset`: temp_offset = {}, delta = {delta}",
@@ -435,7 +429,7 @@ impl OperandStack {
     ///
     /// This value is equal to the maximum number of cells a function requires to operate.
     pub fn max_stack_offset(&self) -> usize {
-        usize::from(self.max_offset)
+        self.max_offset
     }
 
     /// Returns the [`StackPos`] of the next pushed operand.
@@ -568,7 +562,7 @@ impl OperandStack {
         let Some(operand) = self.operands.pop() else {
             panic!("tried to pop operand from empty stack");
         };
-        self.pop_temp_offset(usize::from(required_cells_for_ty(operand.ty())))
+        self.pop_temp_offset(required_cells_for_ty(operand.ty()))
             .unwrap_or_else(|error| panic!("failed to pop temporary offset: {error}"));
         let stack_pos = self.next_stack_pos();
         self.try_unlink_local(operand);

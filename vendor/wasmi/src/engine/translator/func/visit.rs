@@ -115,9 +115,10 @@ impl<'a> VisitOperator<'a> for FuncTranslator {
             return Ok(());
         }
         let block_ty = BlockType::new(block_ty, &self.module);
-        let len_params = block_ty.len_params(self.engine());
-        self.preserve_all_locals(len_params.into())?;
-        self.preserve_temp_regs(len_params.into())?;
+        let len_params = usize::try_from(block_ty.len_params(self.engine()))
+            .expect("a u32 parameter count fits the host index");
+        self.preserve_all_locals(len_params)?;
+        self.preserve_temp_regs(len_params)?;
         let end_label = self.instrs.new_label();
         self.stack.push_block(block_ty, end_label)?;
         Ok(())
@@ -131,9 +132,10 @@ impl<'a> VisitOperator<'a> for FuncTranslator {
         }
         let block_ty = BlockType::new(block_ty, &self.module);
         let branch_params = self.stack.branch_params(block_ty, ControlFrameKind::Loop)?;
-        let len_params = block_ty.len_params(self.engine());
-        self.preserve_all_locals(len_params.into())?;
-        self.preserve_temp_regs(len_params.into())?;
+        let len_params = usize::try_from(block_ty.len_params(self.engine()))
+            .expect("a u32 parameter count fits the host index");
+        self.preserve_all_locals(len_params)?;
+        self.preserve_temp_regs(len_params)?;
         self.copy_branch_params(branch_params)?;
         let continue_label = self.instrs.new_label();
         self.instrs.pin_label(continue_label)?;
@@ -151,7 +153,8 @@ impl<'a> VisitOperator<'a> for FuncTranslator {
         let end_label = self.instrs.new_label();
         let condition = self.stack.pop();
         let block_ty = BlockType::new(block_ty, &self.module);
-        let len_params = block_ty.len_params(self.engine());
+        let len_params = usize::try_from(block_ty.len_params(self.engine()))
+            .expect("a u32 parameter count fits the host index");
         let fused_op = match self.fused_br_eqz(condition)? {
             Some(op) => {
                 self.instrs.drop_staged();
@@ -159,8 +162,8 @@ impl<'a> VisitOperator<'a> for FuncTranslator {
             }
             None => None,
         };
-        self.preserve_all_locals(len_params.into())?;
-        self.preserve_temp_regs(len_params.into())?;
+        self.preserve_all_locals(len_params)?;
+        self.preserve_temp_regs(len_params)?;
         let (reachability, fuel_pos) = match self.resolve_operand::<TypedRawVal>(condition)? {
             ResolvedOperand::Immediate(operand) => {
                 let condition = i32::from(operand);

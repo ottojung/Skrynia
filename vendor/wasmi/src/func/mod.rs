@@ -60,9 +60,9 @@ impl From<HostFuncEntity> for FuncEntity {
 #[derive(Debug, Copy, Clone)]
 pub struct HostFuncEntity {
     /// The number of cells required to represent the parameters of the [`HostFuncEntity`].
-    len_param_cells: u16,
+    len_param_cells: usize,
     /// The number of cells required to represent the results of the [`HostFuncEntity`].
-    len_result_cells: u16,
+    len_result_cells: usize,
     /// The function type of the host function.
     ty: DedupFuncType,
     /// A reference to the trampoline of the host function.
@@ -73,13 +73,13 @@ impl HostFuncEntity {
     /// Creates a new [`HostFuncEntity`].
     pub fn new(engine: &Engine, ty: &FuncType, func: Trampoline) -> Self {
         let Ok(len_param_cells) = required_cells_for_tys(ty.params()) else {
-            // Note: we panic instead of returning an error since function types may
-            //       at most have 1000 parameters which should always fit.
+            // Note: we panic instead of returning an error since a slice length
+            //       cannot require more cells than the host value stack represents.
             panic!("host function requires too many cells for its parameters: {ty:?}")
         };
         let Ok(len_result_cells) = required_cells_for_tys(ty.results()) else {
-            // Note: we panic instead of returning an error since function types may
-            //       at most have 1000 results which should always fit.
+            // Note: we panic instead of returning an error since a slice length
+            //       cannot require more cells than the host value stack represents.
             panic!("host function requires too many cells for its results: {ty:?}")
         };
         let ty = engine.alloc_func_type(ty.clone());
@@ -92,12 +92,12 @@ impl HostFuncEntity {
     }
 
     /// Returns the number of cells required to represent the parameters of the [`HostFuncEntity`].
-    pub fn len_param_cells(&self) -> u16 {
+    pub fn len_param_cells(&self) -> usize {
         self.len_param_cells
     }
 
     /// Returns the number of cells required to represent the results of the [`HostFuncEntity`].
-    pub fn len_result_cells(&self) -> u16 {
+    pub fn len_result_cells(&self) -> usize {
         self.len_result_cells
     }
 

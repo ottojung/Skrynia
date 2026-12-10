@@ -123,7 +123,7 @@ impl Encode for BoundedSlotSpan {
     }
 }
 
-impl<const N: u16> Encode for FixedSlotSpan<N> {
+impl<const N: usize> Encode for FixedSlotSpan<N> {
     fn encode<E: Encoder>(&self, encoder: &mut E) -> Result<E::Pos, E::Error> {
         self.span().encode(encoder)
     }
@@ -258,7 +258,7 @@ impl<const N: usize, T: Encode> Encode for [T; N] {
     }
 }
 
-impl<const N: u16> Encode for Local<N> {
+impl<const N: usize> Encode for Local<N> {
     #[inline]
     fn encode<E>(&self, encoder: &mut E) -> Result<E::Pos, E::Error>
     where

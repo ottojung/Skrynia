@@ -2,17 +2,13 @@ use libskrynia::{EquivalentCall, Signature, Syscalls};
 use wasmi::Val;
 
 #[test]
-fn engine_representation_rejects_oversized_signature_without_panicking() {
+fn engine_representation_accepts_signatures_above_u16() {
     let engine = wasmi::Engine::default();
-    let max = "i".repeat(usize::from(u16::MAX));
-    let signature = Signature::new(&max, &max).unwrap();
-    assert!(signature.func_type(&engine).is_ok());
-
-    let over = "i".repeat(usize::from(u16::MAX) + 1);
-    let signature = Signature::new(&over, "").unwrap();
-    assert!(signature.func_type(&engine).is_err());
-    let signature = Signature::new("", &over).unwrap();
-    assert!(signature.func_type(&engine).is_err());
+    let wide = "i".repeat(usize::from(u16::MAX) + 1);
+    let signature = Signature::new(&wide, &wide).unwrap();
+    let func_type = signature.func_type(&engine).unwrap();
+    assert_eq!(func_type.params().len(), wide.len());
+    assert_eq!(func_type.results().len(), wide.len());
 }
 
 #[test]

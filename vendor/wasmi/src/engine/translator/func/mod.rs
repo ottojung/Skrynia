@@ -206,9 +206,7 @@ impl WasmTranslator<'_> for FuncTranslator {
         // local constant values, thus increasing the size of the function frame.
         self.instrs.update_branch_offsets()?;
         let len_local_slots = self.stack.get_local_slots();
-        let Some(len_stack_slots) = self.len_stack_slots() else {
-            return Err(Error::from(TranslationError::AllocatedTooManySlots));
-        };
+        let len_stack_slots = self.len_stack_slots();
         finalize(CompiledFuncEntry::new(
             len_local_slots,
             len_stack_slots,
@@ -304,14 +302,12 @@ impl FuncTranslator {
     }
 
     /// Returns the total number of stack slots used by the compiled function.
-    ///
-    /// Returns `None` if this number is out of bounds.
-    fn len_stack_slots(&self) -> Option<u16> {
+    fn len_stack_slots(&self) -> usize {
         // The maximum stack offset already includes the local slots:
         // registering a local advances the temporary offset and the maximum
         // offset together. Adding the number of locals again would count
         // them twice, and a `v128` local occupies two cells rather than one.
-        u16::try_from(self.stack.max_stack_offset()).ok()
+        self.stack.max_stack_offset()
     }
 
     /// Returns `true` if `memory` addresses the default linear memory (Wasm index 0).
@@ -654,7 +650,7 @@ impl FuncTranslator {
 
     /// Returns the [`Op`] to copy the register `value` of type `u64` into `result`.
     fn select_u64_copy_sr_op(result: Slot) -> Op {
-        match u16::from(result) {
+        match usize::from(result) {
             0 => Op::u64_copy_s0r(),
             1 => Op::u64_copy_s1r(),
             2 => Op::u64_copy_s2r(),
@@ -671,7 +667,7 @@ impl FuncTranslator {
 
     /// Returns the [`Op`] to copy the register `value` of type `f32` into `result`.
     fn select_f32_copy_sr_op(result: Slot) -> Op {
-        match u16::from(result) {
+        match usize::from(result) {
             0 => Op::f32_copy_s0r(),
             1 => Op::f32_copy_s1r(),
             2 => Op::f32_copy_s2r(),
@@ -688,7 +684,7 @@ impl FuncTranslator {
 
     /// Returns the [`Op`] to copy the register `value` of type `f64` into `result`.
     fn select_f64_copy_sr_op(result: Slot) -> Op {
-        match u16::from(result) {
+        match usize::from(result) {
             0 => Op::f64_copy_s0r(),
             1 => Op::f64_copy_s1r(),
             2 => Op::f64_copy_s2r(),
@@ -717,8 +713,8 @@ impl FuncTranslator {
             }
             _ => {}
         }
-        let r = u16::from(result);
-        let v = u16::from(value);
+        let r = usize::from(result);
+        let v = usize::from(value);
         let op = match (r, v) {
             // s0sN
             (0, 1) => Op::u64_copy_s0s1(),
@@ -834,15 +830,14 @@ impl FuncTranslator {
     /// Copies the top `len` operands on the stack to their respective stack slots.
     ///
     /// Returns a [`BoundedSlotSpan`] of the stack slots holding the copy results.
-    fn copy_operands_to_temp(&mut self, len: u16, skip: u16) -> Result<BoundedSlotSpan, Error> {
+    fn copy_operands_to_temp(&mut self, len: usize, skip: usize) -> Result<BoundedSlotSpan, Error> {
         if len == 0 {
             return Ok(BoundedSlotSpan::new(self.stack.next_temp_slots(), 0));
         }
-        let dst = self
-            .stack
-            .peek(usize::from(len + skip) - 1)
-            .temp_slots()
-            .span();
+        let end = len
+            .checked_add(skip)
+            .ok_or_else(|| Error::from(TranslationError::AllocatedTooManySlots))?;
+        let dst = self.stack.peek(end - 1).temp_slots().span();
         self.copy_operands_to_dst(dst, len, skip)
     }
 
@@ -852,12 +847,15 @@ impl FuncTranslator {
     fn copy_operands_to_dst(
         &mut self,
         dst: SlotSpan,
-        len: u16,
-        skip: u16,
+        len: usize,
+        skip: usize,
     ) -> Result<BoundedSlotSpan, Error> {
-        let mut len_cells: u16 = 0;
-        for depth in (skip..len + skip).rev() {
-            let value = self.stack.peek(depth.into());
+        let mut len_cells: usize = 0;
+        let end = len
+            .checked_add(skip)
+            .ok_or_else(|| Error::from(TranslationError::AllocatedTooManySlots))?;
+        for depth in (skip..end).rev() {
+            let value = self.stack.peek(depth);
             let result = dst.head().next_n(len_cells);
             if let Some(copy_op) = Self::select_copy_sx_op(result, value, &self.layout)? {
                 self.instrs.encode_op(copy_op)?;
@@ -1203,7 +1201,9 @@ impl FuncTranslator {
         match len_results {
             0 => {}
             1 => self.prepare_return_1_op()?,
-            n => self.prepare_return_n_op(n)?,
+            n => self.prepare_return_n_op(
+                usize::try_from(n).expect("a u32 result count is representable as a host index"),
+            )?,
         };
         let pos = self.instrs.encode_op(Op::r#return())?;
         Ok(pos)
@@ -1221,7 +1221,7 @@ impl FuncTranslator {
     ///
     /// This will attempt to copy the `n` values on top of the stack to the
     /// stack slots required for returning to the caller.
-    fn prepare_return_n_op(&mut self, len: u16) -> Result<(), Error> {
+    fn prepare_return_n_op(&mut self, len: usize) -> Result<(), Error> {
         debug_assert!(len > 1);
         self.preserve_pure_locals(len)?;
         let dst = SlotSpan::new(Slot::from(0));
@@ -1235,10 +1235,9 @@ impl FuncTranslator {
     ///
     /// - A local operand is pure if it isn't hold in an accumulator register.
     /// - Preserved operands are copied to their temporary stack slots.
-    fn preserve_pure_locals(&mut self, n: u16) -> Result<(), Error> {
+    fn preserve_pure_locals(&mut self, n: usize) -> Result<(), Error> {
         let mut return_result = Slot::from(0);
         for depth in (0..n).rev() {
-            let depth = usize::from(depth);
             let returned = self.stack.peek(depth);
             let ty = returned.ty();
             let probe_result = return_result;
@@ -1653,8 +1652,10 @@ impl FuncTranslator {
     /// with the length equal to the number of cells storing the call parameters.
     fn adjust_stack_for_call(&mut self, ty: &FuncType) -> Result<BoundedSlotSpan, Error> {
         self.preserve_regs()?;
-        let params = self.copy_operands_to_temp(ty.len_params(), 0)?;
-        for _ in 0..ty.len_params() {
+        let len_params = usize::try_from(ty.len_params())
+            .expect("a u32 parameter count is representable as a host index");
+        let params = self.copy_operands_to_temp(len_params, 0)?;
+        for _ in 0..len_params {
             self.stack.pop();
         }
         for result in ty.results() {

@@ -64,7 +64,7 @@ impl BlockType {
     }
 
     /// Returns the number of parameters of the [`BlockType`].
-    pub fn len_params(&self, engine: &Engine) -> u16 {
+    pub fn len_params(&self, engine: &Engine) -> u32 {
         match &self.inner {
             BlockTypeInner::Empty | BlockTypeInner::Returns(_) => 0,
             BlockTypeInner::FuncType(func_type) => {
@@ -74,7 +74,7 @@ impl BlockType {
     }
 
     /// Returns the number of results of the [`BlockType`].
-    pub fn len_results(&self, engine: &Engine) -> u16 {
+    pub fn len_results(&self, engine: &Engine) -> u32 {
         match &self.inner {
             BlockTypeInner::Empty => 0,
             BlockTypeInner::Returns(_) => 1,

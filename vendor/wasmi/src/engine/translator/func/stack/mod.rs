@@ -118,7 +118,7 @@ impl Stack {
     }
 
     /// Returns the total number of stack slots used for locals on the [`Stack`].
-    pub fn get_local_slots(&self) -> u16 {
+    pub fn get_local_slots(&self) -> usize {
         self.operands.get_local_slots()
     }
 
@@ -195,7 +195,8 @@ impl Stack {
         func_ty: &FuncType,
         kind: ControlFrameKind,
     ) -> Result<BoundedSlotSpan, Error> {
-        let len_params = usize::from(func_ty.len_params());
+        let len_params = usize::try_from(func_ty.len_params())
+            .expect("a u32 parameter count is representable as a host index");
         let slots = match len_params {
             0 => self.operands.next_temp_slots(),
             _ => self.operands.get(len_params - 1usize).temp_slots().span(),
@@ -269,6 +270,8 @@ impl Stack {
         };
         let regs = Self::branch_params_regs(tys);
         let regs_len = regs.as_ref().map(BranchParamRegs::len).unwrap_or(0);
+        let len_tys = usize::try_from(len_tys)
+            .expect("a u32 parameter or result count fits the host index");
         let temp_len = len_tys - regs_len;
         Ok(BranchParams::new(temp_slots, temp_len, regs))
     }
@@ -287,7 +290,8 @@ impl Stack {
 
     /// Returns the height of the control frame with `block_ty` for `self`.
     fn block_height(&self, block_ty: BlockType) -> usize {
-        let len_block_params = usize::from(block_ty.len_params(&self.engine));
+        let len_block_params = usize::try_from(block_ty.len_params(&self.engine))
+            .expect("a u32 parameter count is representable as a host index");
         self.height() - len_block_params
     }
 
@@ -387,7 +391,8 @@ impl Stack {
         debug_assert!(!self.controls.is_empty());
         debug_assert!(self.is_fuel_metering_enabled() == fuel_pos.is_some());
         let block_height = self.block_height(ty);
-        let len_block_params = usize::from(ty.len_params(&self.engine));
+        let len_block_params = usize::try_from(ty.len_params(&self.engine))
+            .expect("a u32 parameter count fits the host index");
         let else_operands = self.operands.peek(len_block_params);
         let registers = self.operands.get_registers();
         debug_assert!(len_block_params == else_operands.len());

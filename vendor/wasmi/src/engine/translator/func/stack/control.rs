@@ -16,19 +16,16 @@ use crate::ir::Op;
 
 /// The height of the operand stack upon entering a [`ControlFrame`].
 #[derive(Debug, Copy, Clone)]
-pub struct StackHeight(u16);
+pub struct StackHeight(usize);
 
 impl From<StackHeight> for usize {
     fn from(height: StackHeight) -> Self {
-        usize::from(height.0)
+        height.0
     }
 }
 
 impl From<usize> for StackHeight {
     fn from(height: usize) -> Self {
-        let Ok(height) = u16::try_from(height) else {
-            panic!("out of bounds stack height: {height}")
-        };
         Self(height)
     }
 }
@@ -39,7 +36,7 @@ pub struct BranchParams {
     /// The span of slots for the branch params expected in temporary operands.
     temp_slots: BoundedSlotSpan,
     /// The number of branch parameter operands expected in temporary stack slots.
-    temp_len: u16,
+    temp_len: usize,
     /// The branch params expected in accumulator registers if any.
     ///
     /// # Dev. Note
@@ -51,7 +48,7 @@ pub struct BranchParams {
 
 impl BranchParams {
     /// Creates a new [`BranchParams`] from its raw parts.
-    pub fn new(temp_slots: BoundedSlotSpan, temp_len: u16, regs: Option<BranchParamRegs>) -> Self {
+    pub fn new(temp_slots: BoundedSlotSpan, temp_len: usize, regs: Option<BranchParamRegs>) -> Self {
         Self {
             temp_slots,
             temp_len,
@@ -70,17 +67,17 @@ impl BranchParams {
     ///
     /// This includes the branch parameter operands expected in temporary stack slots
     /// as well as the branch parameter operands expected in accumulator registers.
-    pub fn len(&self) -> u16 {
+    pub fn len(&self) -> usize {
         self.len_temps() + self.len_regs()
     }
 
     /// Returns the number of branch parameter operands expected in accumulator registers.
-    pub fn len_regs(&self) -> u16 {
+    pub fn len_regs(&self) -> usize {
         self.regs.as_ref().map(BranchParamRegs::len).unwrap_or(0)
     }
 
     /// Returns the number of branch parameter operands expected in temporary stack slots.
-    pub fn len_temps(&self) -> u16 {
+    pub fn len_temps(&self) -> usize {
         self.temp_len
     }
 
@@ -158,7 +155,7 @@ impl BranchParamRegs {
     }
 
     /// Returns the number of branch params expected in accumulator registers.
-    pub fn len(&self) -> u16 {
+    pub fn len(&self) -> usize {
         match self {
             Self::One(_) => 1,
             Self::Two(_) => 2,

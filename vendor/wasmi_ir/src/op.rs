@@ -96,10 +96,7 @@ impl Reg<f64> {
 
 #[test]
 fn op_size_of_and_alignment() {
-    let expected_size = match cfg!(feature = "simd") && !cfg!(feature = "slot16") {
-        true => 32,
-        false => 24,
-    };
-    assert_eq!(core::mem::size_of::<Op>(), expected_size);
+    // The widest operators carry a slot span plus several slots.
+    assert_eq!(core::mem::size_of::<Op>(), 48);
     assert_eq!(core::mem::align_of::<Op>(), 8);
 }

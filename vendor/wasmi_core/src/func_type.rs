@@ -9,6 +9,8 @@ pub enum FuncTypeError {
     TooManyFunctionParams,
     /// Too many function results.
     TooManyFunctionResults,
+    /// The combined parameter and result types do not fit the host buffer.
+    FunctionTypeTooLarge,
 }
 
 impl core::error::Error for FuncTypeError {}
@@ -21,6 +23,9 @@ impl Display for FuncTypeError {
             }
             FuncTypeError::TooManyFunctionResults => {
                 write!(f, "encountered a function with too many results")
+            }
+            FuncTypeError::FunctionTypeTooLarge => {
+                write!(f, "encountered a function type too large for the host")
             }
         }
     }
@@ -52,7 +57,7 @@ pub enum FuncTypeInner {
     /// Stores the value types of the parameters and results on the heap.
     Big {
         /// The number of parameters.
-        len_params: u16,
+        len_params: u32,
         /// Combined parameter and result types allocated on the heap.
         params_results: Arc<[ValType]>,
     },
@@ -77,13 +82,13 @@ impl FuncTypeInner {
 
     /// The maximum number of parameter types allowed of a [`FuncType`].
     ///
-    /// The stored length is a `u16`, which is Wasmi's representation bound.
-    const MAX_LEN_PARAMS: usize = u16::MAX as usize;
+    /// The Wasm binary encodes parameter counts as `u32`.
+    const MAX_LEN_PARAMS: usize = u32::MAX as usize;
 
     /// The maximum number of result types allowed of a [`FuncType`].
     ///
-    /// Result count is represented by a `u16`, independently of parameters.
-    const MAX_LEN_RESULTS: usize = u16::MAX as usize;
+    /// The Wasm binary encodes result counts as `u32`.
+    const MAX_LEN_RESULTS: usize = u32::MAX as usize;
 
     /// Creates a new [`FuncTypeInner`].
     ///
@@ -107,11 +112,14 @@ impl FuncTypeInner {
         if len_results > Self::MAX_LEN_RESULTS {
             return Err(FuncTypeError::TooManyFunctionResults);
         }
+        if len_params.checked_add(len_results).is_none() {
+            return Err(FuncTypeError::FunctionTypeTooLarge);
+        }
         if let Some(small) = Self::try_new_small(&mut params, &mut results) {
             return Ok(small);
         }
-        let Ok(len_params) = u16::try_from(len_params) else {
-            unreachable!("already ensured that `len_params` is well within bounds of `u16::MAX`")
+        let Ok(len_params) = u32::try_from(len_params) else {
+            unreachable!("already ensured that `len_params` is well within bounds of `u32::MAX`")
         };
         let mut params_results = params.collect::<Vec<_>>();
         params_results.extend(results);
@@ -167,7 +175,8 @@ impl FuncTypeInner {
             FuncTypeInner::Big {
                 len_params,
                 params_results,
-            } => &params_results[..usize::from(*len_params)],
+            } => &params_results[..usize::try_from(*len_params)
+                .expect("parameter count is bounded by the host index")],
         }
     }
 
@@ -187,30 +196,32 @@ impl FuncTypeInner {
             FuncTypeInner::Big {
                 len_params,
                 params_results,
-            } => &params_results[usize::from(*len_params)..],
+            } => &params_results[usize::try_from(*len_params)
+                .expect("parameter count is bounded by the host index")..],
         }
     }
 
     /// Returns the number of parameter types of the function type.
-    pub fn len_params(&self) -> u16 {
+    pub fn len_params(&self) -> u32 {
         match self {
-            FuncTypeInner::Inline { len_params, .. } => u16::from(*len_params),
+            FuncTypeInner::Inline { len_params, .. } => u32::from(*len_params),
             FuncTypeInner::Big { len_params, .. } => *len_params,
         }
     }
 
     /// Returns the number of result types of the function type.
-    pub fn len_results(&self) -> u16 {
+    pub fn len_results(&self) -> u32 {
         match self {
-            FuncTypeInner::Inline { len_results, .. } => u16::from(*len_results),
+            FuncTypeInner::Inline { len_results, .. } => u32::from(*len_results),
             FuncTypeInner::Big {
                 len_params,
                 params_results,
             } => {
-                // The heap buffer is usize-indexed; only the individual
-                // parameter and result counts use u16.
-                let len_results = params_results.len() - usize::from(*len_params);
-                u16::try_from(len_results)
+                // The heap buffer is usize-indexed; the Wasm binary counts are u32.
+                let len_params = usize::try_from(*len_params)
+                    .expect("parameter count is bounded by the host index");
+                let len_results = params_results.len() - len_params;
+                u32::try_from(len_results)
                     .expect("FuncType result count is bounded at construction")
             }
         }
@@ -231,7 +242,9 @@ impl FuncTypeInner {
             FuncTypeInner::Big {
                 len_params,
                 params_results,
-            } => params_results.split_at(usize::from(*len_params)),
+            } => params_results.split_at(
+                usize::try_from(*len_params).expect("parameter count is bounded by the host index"),
+            ),
         }
     }
 }
@@ -281,12 +294,12 @@ impl FuncType {
     }
 
     /// Returns the number of parameter types of the function type.
-    pub fn len_params(&self) -> u16 {
+    pub fn len_params(&self) -> u32 {
         self.inner.len_params()
     }
 
     /// Returns the number of result types of the function type.
-    pub fn len_results(&self) -> u16 {
+    pub fn len_results(&self) -> u32 {
         self.inner.len_results()
     }
 

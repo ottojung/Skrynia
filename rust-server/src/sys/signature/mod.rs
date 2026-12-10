@@ -35,16 +35,12 @@ impl Signature {
 
     /// Converts the signature into the engine's function type.
     ///
-    /// The engine represents each of the parameter and result counts as a
-    /// `u16` and panics when either does not fit. The wire ABI keeps its
-    /// `u32` counts, so only this engine conversion is checked.
+    /// The engine represents parameter and result counts as the Wasm binary
+    /// `u32` counts and reports an error rather than panicking when a host
+    /// signature exceeds that representation.
     pub fn func_type(&self, _engine: &wasmi::Engine) -> Result<wasmi::FuncType, String> {
-        ty::engine_count(&self.params, "parameters")?;
-        ty::engine_count(&self.results, "results")?;
-        Ok(wasmi::FuncType::new(
-            ty::values(&self.params),
-            ty::values(&self.results),
-        ))
+        wasmi::FuncType::try_new(ty::values(&self.params), ty::values(&self.results))
+            .map_err(|_| "signature exceeds the engine's u32 parameter or result count".into())
     }
 
     pub fn matches(&self, actual: &wasmi::FuncType) -> bool {

@@ -69,7 +69,7 @@ hash-collections = [
     "wasmi_collections/hash-collections",
     "wasmparser/hash-collections",
 ]
-indirect-dispatch = ["wasmi_ir/slot16"]
+indirect-dispatch = []
 libm = ["wasmi_core/libm"]
 memory64 = [
     "wasmi_core/memory64",
