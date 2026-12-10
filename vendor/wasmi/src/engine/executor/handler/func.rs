@@ -276,7 +276,7 @@ impl<'a, T> HostFuncCall<'a, T, state::UninitHost> {
 }
 
 impl<'a, T> HostFuncCall<'a, T, state::InitHost> {
-    pub fn execute(self) -> Result<HostFuncCall<'a, T, state::Done>, Error> {
+    pub fn execute(self, instance: Option<Inst>) -> Result<HostFuncCall<'a, T, state::Done>, Error> {
         let state::InitHost {
             sp,
             inout,
@@ -285,7 +285,7 @@ impl<'a, T> HostFuncCall<'a, T, state::InitHost> {
         let outcome = self
             .store
             .prune()
-            .call_host_func(trampoline, None, inout, CallHooks::Ignore);
+            .call_host_func(trampoline, instance, inout, CallHooks::Ignore);
         if let Err(error) = outcome {
             match error {
                 StoreError::External(error) => return Err(error),

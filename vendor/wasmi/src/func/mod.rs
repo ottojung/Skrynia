@@ -17,7 +17,6 @@ use super::{
     StoreContext,
     engine::{DedupFuncType, EngineFunc, FuncEntry, FuncEntryPtr},
 };
-#[cfg(doc)]
 use crate::Instance;
 use crate::{
     Engine,
@@ -485,13 +484,29 @@ impl Func {
         inputs: &[Val],
         outputs: &mut [Val],
     ) -> Result<ResumableCall, Error> {
+        self.call_resumable_in_instance(&mut ctx, None, inputs, outputs)
+    }
+
+    /// Executes a resumable call with an explicit caller instance for direct host calls.
+    ///
+    /// Wasm functions retain their own instance. The supplied instance is used only
+    /// when the directly invoked function is a host function. Both handles must
+    /// belong to the supplied store, as with other Wasmi handle APIs.
+    pub fn call_resumable_in_instance<T>(
+        &self,
+        mut ctx: impl AsContextMut<Data = T>,
+        caller_instance: Option<Instance>,
+        inputs: &[Val],
+        outputs: &mut [Val],
+    ) -> Result<ResumableCall, Error> {
         self.verify_and_prepare_inputs_outputs(ctx.as_context(), inputs, outputs)?;
-        // Note: Cloning an [`Engine`] is intentionally a cheap operation.
         ctx.as_context()
             .store
             .engine()
             .clone()
-            .execute_func_resumable(ctx.as_context_mut(), self, inputs, outputs)
+            .execute_func_resumable_in_instance(
+                ctx.as_context_mut(), self, caller_instance, inputs, outputs,
+            )
             .map(ResumableCall::new)
     }
 

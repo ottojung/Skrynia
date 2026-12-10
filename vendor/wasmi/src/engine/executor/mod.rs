@@ -60,7 +60,7 @@ impl EngineInner {
         Results: LiftFromCells,
     {
         let stack = self.stacks.lock().reuse_or_new();
-        let (outcome, stack) = execute_root_func(ctx.store, stack, func, params, results);
+        let (outcome, stack) = execute_root_func(ctx.store, stack, func, None, params, results);
         self.stacks.lock().recycle(stack);
         let value = outcome.map_err(ExecutionOutcome::into_non_resumable)?;
         Ok(value)
@@ -77,6 +77,7 @@ impl EngineInner {
         &self,
         ctx: StoreContextMut<T>,
         func: &Func,
+        caller_instance: Option<crate::Instance>,
         params: Params,
         results: Results,
     ) -> Result<ResumableCallBase<Results::Value>, Error>
@@ -86,7 +87,7 @@ impl EngineInner {
     {
         let store = ctx.store;
         let stack = self.stacks.lock().reuse_or_new();
-        let (outcome, stack) = execute_root_func(store, stack, func, params, results);
+        let (outcome, stack) = execute_root_func(store, stack, func, caller_instance, params, results);
         let value = match outcome {
             Ok(value) => value,
             Err(ExecutionOutcome::Host(error)) => {
@@ -246,6 +247,7 @@ fn execute_root_func<T, Params, Results>(
     store: &mut Store<T>,
     mut stack: Stack,
     func: &Func,
+    caller_instance: Option<crate::Instance>,
     params: Params,
     results: Results,
 ) -> (Result<Results::Value, ExecutionOutcome>, Stack)
@@ -270,9 +272,10 @@ where
             // In case the host function returns more values than it takes
             // we are required to extend the value stack.
             let host_func = *host_func;
+            let instance = caller_instance.map(|i| Inst::from(store.inner.resolve_instance(&i)));
             with_stack(store, stack, move |store| {
                 let call = init_host_func_call(store, host_func)?;
-                Ok(call.write_params(params).execute()?.write_results(results))
+                Ok(call.write_params(params).execute(instance)?.write_results(results))
             })
         }
     }

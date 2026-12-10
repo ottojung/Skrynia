@@ -379,8 +379,22 @@ impl Engine {
         Params: LowerToCells,
         Results: LiftFromCells,
     {
-        self.inner
-            .execute_func_resumable(ctx, func, params, results)
+        self.execute_func_resumable_in_instance(ctx, func, None, params, results)
+    }
+
+    pub(crate) fn execute_func_resumable_in_instance<T, Params, Results>(
+        &self,
+        ctx: StoreContextMut<T>,
+        func: &Func,
+        caller_instance: Option<crate::Instance>,
+        params: Params,
+        results: Results,
+    ) -> Result<ResumableCallBase<Results::Value>, Error>
+    where
+        Params: LowerToCells,
+        Results: LiftFromCells,
+    {
+        self.inner.execute_func_resumable(ctx, func, caller_instance, params, results)
     }
 
     /// Resumes the given `invocation` after a host trap given the `params`.

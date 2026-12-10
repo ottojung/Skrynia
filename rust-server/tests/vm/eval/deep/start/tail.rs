@@ -18,6 +18,7 @@ fn root_callback_tail_calls_a_nested_eval() {
 (memory(export "memory") 2)
 (global $hits (mut i64)(i64.const 0))
 (func $cb (result i64)
+  (drop (call $e (i64.const 4096)(i64.const {ilen})(i32.const 1)(i32.const 0)(i32.const 0)))
   (return_call $e (i64.const 4096)(i64.const {ilen})(i32.const 1)(i32.const 0)(i32.const 0)))
 (func $mark (global.set $hits (i64.add (global.get $hits)(i64.const 1))))
 (elem(i32.const 0) func $cb $mark)
@@ -36,5 +37,5 @@ fn root_callback_tail_calls_a_nested_eval() {
         outer_data = wat_data(0, &outer),
     );
     let r = rig("tail-eval", &root);
-    assert_eq!(words(&r.kernel.invoke(&[]).unwrap()), (0, 1));
+    assert_eq!(words(&r.kernel.invoke(&[]).unwrap()), (0, 2));
 }

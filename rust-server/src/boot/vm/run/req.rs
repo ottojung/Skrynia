@@ -15,7 +15,7 @@ pub fn invoke(
     let main = instance
         .get_func(&root, "skrynia_main")
         .ok_or(crate::boot::vm::codes::ERR_FAULT)?;
-    let mut driver = Driver::new(kernel, root);
+    let mut driver = Driver::new(kernel, root, instance);
     if let Some(start) = start {
         driver
             .run(start, vec![], vec![])
