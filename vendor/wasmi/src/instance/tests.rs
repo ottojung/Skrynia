@@ -291,6 +291,36 @@ fn get_entry_of_wrong_handle_kind_panics() {
     let entity = store.inner.resolve_instance(&instance);
     // Sanity check: address 1 really is the function, not a second memory.
     assert!(entity.layout().memory_addr(1).is_none());
-    assert_eq!(u32::from(entity.layout().func_addr(0).unwrap()), 1);
+    assert_eq!(usize::from(entity.layout().func_addr(0).unwrap()), 1);
     let _ = entity.get_memory(MemoryAddr::from(1));
+}
+
+/// Aggregate instance addresses are host-sized: each Wasm space stays `u32`, but their
+/// concatenation may cross the `u32` boundary without allocating any handles.
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn instance_layout_addresses_cross_the_u32_boundary() {
+    let max = u32::MAX as usize;
+    let mut builder = InstanceLayout::build();
+    builder.memories(max).unwrap();
+    builder.globals(2).unwrap();
+    builder.tables(1).unwrap();
+    builder.funcs(1).unwrap();
+    builder.elems(1).unwrap();
+    builder.datas(1).unwrap();
+    let layout = builder.finish().unwrap();
+    assert_eq!(layout.len_memories(), max);
+    assert_eq!(layout.memory_addr(0).map(usize::from), Some(0));
+    assert!(layout.memory_addr(u32::MAX).is_none());
+    assert_eq!(layout.global_addr(0).map(usize::from), Some(max));
+    assert_eq!(layout.global_addr(1).map(usize::from), Some(max + 1));
+    assert_eq!(layout.table_addr(0).map(usize::from), Some(max + 2));
+    assert_eq!(layout.func_addr(0).map(usize::from), Some(max + 3));
+    assert_eq!(layout.elem_addr(0).map(usize::from), Some(max + 4));
+    assert_eq!(layout.data_addr(0).map(usize::from), Some(max + 5));
+    assert_eq!(layout.len_globals(), 2);
+    assert_eq!(layout.len_tables(), 1);
+    assert_eq!(layout.len_funcs(), 1);
+    assert_eq!(layout.len_elems(), 1);
+    assert_eq!(layout.len_datas(), 1);
 }

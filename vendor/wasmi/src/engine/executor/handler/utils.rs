@@ -616,7 +616,7 @@ macro_rules! impl_load_entry_for_inst {
 
                 #[inline]
                 unsafe fn load_entry_ptr(self, addr: ir::$addr) -> NonNull<Self::Entry> {
-                    let addr = <$addr>::from(::core::primitive::u32::from(addr));
+                    let addr = <$addr>::from(::core::primitive::usize::from(addr));
                     // SAFETY: `addr` addresses an entry of this kind by translation invariant.
                     let Some(entry) = (unsafe { self.as_ptr().$getter(addr) }) else {
                         unsafe {

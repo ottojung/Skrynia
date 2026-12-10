@@ -408,14 +408,13 @@ impl StoreInner {
         let entity = self.resolve_instance(&instance);
         let inst = Inst::from(entity);
         let layout = *entity.layout();
-        let Ok(len_imported_funcs) = u32::try_from(len_imported_funcs) else {
-            panic!("too many imported functions: {len_imported_funcs}")
-        };
         assert!(
             len_imported_funcs <= layout.len_funcs(),
             "out of bounds number of imported functions: {len_imported_funcs}",
         );
-        let mut index = len_imported_funcs;
+        let Ok(mut index) = u32::try_from(len_imported_funcs) else {
+            panic!("too many imported functions: {len_imported_funcs}")
+        };
         while let Some(addr) = layout.func_addr(index) {
             let Some(func) = self.resolve_instance(&instance).get_func(addr) else {
                 panic!("missing function at instance address: {addr:?}")
@@ -424,7 +423,9 @@ impl StoreInner {
                 panic!("unexpected host function at instance address: {addr:?}")
             };
             wasm_func.set_instance(inst);
-            index += 1;
+            index = index
+                .checked_add(1)
+                .expect("instance function index overflow");
         }
     }
 

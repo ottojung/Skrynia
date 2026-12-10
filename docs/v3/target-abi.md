@@ -216,12 +216,14 @@ geometry and fallible allocation. Core validation has no expanded
 import/export type-complexity counter; that metadata belongs to the
 unsupported component model.
 
-The remaining engine instance-handle layout combines multiple module
-index spaces in one `u32` address space, and store-local reference handles
-retain their existing `u32` representation. These are residual engine
-constraints, not additional limits required by the native machine ABI
-or physical hardware; they are subject to the same intent-record review.
-Wasm module index spaces and section lengths themselves are `u32`.
+The engine instance-handle layout concatenates independent module index
+spaces, so its aggregate offsets and the IR address operands that carry them
+are host `usize` values, while each module index space and its lookup index
+remain `u32`. Store-local reference handles retain their existing `u32`
+representation; that is a residual engine constraint, not an additional
+limit required by the native machine ABI or physical hardware, and is subject
+to the same intent-record review. Wasm module index spaces and section
+lengths themselves are `u32`.
 Wasmi implements neither threads nor exception handling.
 
 The HTTP/1 connection builder disables the header-read timer. Byte buffers
