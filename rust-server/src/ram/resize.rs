@@ -4,7 +4,7 @@ use std::sync::atomic::Ordering;
 impl Ram {
     pub fn truncate(&self, size: u64) -> Result<(), &'static str> {
         if size > MAX_RAM_BYTES {
-            return Err("nospace");
+            return Err("overflow");
         }
         // Serialize size changes only. Retained pages are never copied or replaced.
         let _guard = self.resize.lock().unwrap();
