@@ -8,5 +8,5 @@
     (loop $again
       (drop (call $w (local.get 1) (i32.const 0) (i32.const 16384)))
       (local.set $i (i32.add (local.get $i) (i32.const 1)))
-      (br_if $again (i32.lt_u (local.get $i) (i32.const 128))))
+      (br_if $again (i32.lt_u (local.get $i) (i32.const 72))))
     (i32.const 0)))

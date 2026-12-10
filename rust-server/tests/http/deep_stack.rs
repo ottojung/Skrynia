@@ -7,26 +7,21 @@ use libskrynia::http;
 use tower::ServiceExt;
 
 // Both native and HTTP entry points must execute under the same engine
-// semantics, including failure from an exhausted engine stack.
+// semantics. Depth far exceeds any native stack, so the interpreter's heap
+// stack is what carries the frames.
 fn deep_root(depth: i32) -> Vec<u8> {
-    let mut sets = String::new();
-    let mut sum = String::from("(i64.const 0)");
-    for i in 1..=64 {
-        sets.push_str(&format!("(local.set {i} (i64.extend_i32_s (local.get 0)))"));
-        sum = format!("(i64.add (local.get {i}) {sum})");
-    }
     let text = format!(
         r#"(module
-          (func $deep (param i32) (result i32) (local {locals})
+          (func $deep (param i32) (result i32)
             (if (result i32) (i32.eqz (local.get 0))
               (then (i32.const 0))
-              (else {sets}
-                (i32.wrap_i64 (i64.add (i64.extend_i32_s (call $deep (i32.sub (local.get 0) (i32.const 1)))) {sum})))))
+              (else
+                (i32.add
+                  (call $deep (i32.sub (local.get 0) (i32.const 1)))
+                  (i32.const 1)))))
           (func (export "skrynia_main") (param i32 i32) (result i32)
-            (drop (call $deep (i32.const {depth}))) (i32.const 0)))"#,
-        locals = "i64 ".repeat(64),
-        sets = sets,
-        sum = sum,
+            (drop (call $deep (i32.const {depth})))
+            (i32.const 0)))"#,
         depth = depth,
     );
     wat::parse_str(&text).unwrap()

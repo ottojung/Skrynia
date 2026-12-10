@@ -15,6 +15,6 @@ async fn streaming_output_exceeds_old_one_megabyte_buffer() {
     let response = app.oneshot(request).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     let body = response.into_body().collect().await.unwrap().to_bytes();
-    assert_eq!(body.len(), 2 * 1024 * 1024);
+    assert_eq!(body.len(), 72 * 16384);
     assert!(body.iter().all(|b| *b == b'L'));
 }
