@@ -11,3 +11,4 @@ http = { path = "vendor/http" }
 wasmi = { path = "vendor/wasmi" }
 wasmparser = { path = "vendor/wasmparser" }
 wasmi_core = { path = "vendor/wasmi_core" }
+wasmi_ir = { path = "vendor/wasmi_ir" }
