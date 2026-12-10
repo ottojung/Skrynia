@@ -85,7 +85,7 @@ pub enum OperandKind {
     /// The operand is an immediate value.
     Immediate,
     /// The operand is a fixed stack slot value.
-    Local(u16),
+    Local(usize),
     /// The operand is both a slot and a register value.
     SlotAndReg,
 }

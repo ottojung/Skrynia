@@ -656,8 +656,8 @@ impl Sp {
 
     /// Offsets `self` by `slot` to access the [`Cell`] associated to it.
     pub fn offset(self, slot: Slot) -> Self {
-        let delta = slot.byte_offset();
-        let value = unsafe { self.value.cast::<u8>().add(delta).cast::<Cell>() };
+        let index = usize::from(slot);
+        let value = unsafe { self.value.add(index) };
         Self { value }
     }
 
@@ -970,7 +970,7 @@ impl Stack {
     pub fn return_prepare_host_frame(
         &mut self,
         callee_params: BoundedSlotSpan,
-        results_len: u16,
+        results_len: usize,
         caller_instance: Inst,
     ) -> Result<(ReturnCallHost, HostFrame), TrapCode> {
         let (callee_start, caller) = self.frames.return_prepare_host_frame(caller_instance);
@@ -986,7 +986,7 @@ impl Stack {
         &mut self,
         caller_ip: Option<Ip>,
         callee_params: BoundedSlotSpan,
-        results_len: u16,
+        results_len: usize,
     ) -> Result<(Sp, HostFrame), TrapCode> {
         let caller_start = self.frames.prepare_host_frame(caller_ip);
         self.values
@@ -1018,9 +1018,6 @@ impl Stack {
     #[inline]
     pub fn return_host_results(&self, frame: HostFrame) -> SlotSpan {
         let offset = frame.start.into_inner() - self.frames.top_start().into_inner();
-        let Ok(offset) = u16::try_from(offset) else {
-            unreachable!("host results must be within the caller's frame: {offset}")
-        };
         SlotSpan::new(Slot::from(offset))
     }
 
@@ -1048,8 +1045,8 @@ impl Stack {
         caller_ip: Option<Ip>,
         callee_ip: Ip,
         callee_params: BoundedSlotSpan,
-        callee_locals: u16,
-        callee_slots: u16,
+        callee_locals: usize,
+        callee_slots: usize,
         callee_instance: Option<Inst>,
     ) -> Result<Sp, TrapCode> {
         // Note: the callee's frame starts with its first parameter and its stack pointer
@@ -1106,8 +1103,8 @@ impl Stack {
         caller_sp: Sp,
         callee_ip: Ip,
         callee_params: BoundedSlotSpan,
-        callee_locals: u16,
-        callee_slots: u16,
+        callee_locals: usize,
+        callee_slots: usize,
         callee_instance: Option<Inst>,
     ) -> Result<Sp, TrapCode> {
         let start = self.frames.replace(callee_ip, callee_instance)?;
@@ -1295,12 +1292,11 @@ impl ValueStack {
         caller: Option<(Ip, SpOffset, Inst)>,
         callee_start: SpOffset,
         callee_params: BoundedSlotSpan,
-        results_len: u16,
+        results_len: usize,
     ) -> Result<(ReturnCallHost, HostFrame), TrapCode> {
         let caller_start = caller.map(|(_, start, _)| start).unwrap_or_default();
-        let params_offset = usize::from(u16::from(callee_params.span().head()));
-        let params_len = usize::from(callee_params.len());
-        let results_len = usize::from(results_len);
+        let params_offset = usize::from(callee_params.span().head());
+        let params_len = callee_params.len();
         let callee_size = params_len.max(results_len);
         let params_start = callee_start.add(params_offset)?;
         let params_end = params_start.add(params_len)?;
@@ -1321,11 +1317,10 @@ impl ValueStack {
         &mut self,
         caller_start: SpOffset,
         callee_params: BoundedSlotSpan,
-        results_len: u16,
+        results_len: usize,
     ) -> Result<(Sp, HostFrame), TrapCode> {
-        let params_offset = usize::from(u16::from(callee_params.span().head()));
-        let params_len = usize::from(callee_params.len());
-        let results_len = usize::from(results_len);
+        let params_offset = usize::from(callee_params.span().head());
+        let params_len = callee_params.len();
         let callee_size = params_len.max(results_len);
         let callee_start = caller_start.add(params_offset)?;
         let callee_end = callee_start.add(callee_size)?;
@@ -1378,9 +1373,9 @@ impl ValueStack {
         &mut self,
         callee_sp: Sp,
         start: SpOffset,
-        len_local_slots: u16,
-        len_stack_slots: u16,
-        len_params: u16,
+        len_local_slots: usize,
+        len_stack_slots: usize,
+        len_params: usize,
     ) -> Result<Sp, TrapCode> {
         debug_assert!(
             len_params <= len_stack_slots,
@@ -1397,9 +1392,6 @@ impl ValueStack {
             "number of local slots must be smaller than or equal to the number of total slots but found: \
             #locals = {len_local_slots}, #slots = {len_stack_slots}",
         );
-        let len_local_slots = usize::from(len_local_slots);
-        let len_stack_slots = usize::from(len_stack_slots);
-        let len_params = usize::from(len_params);
         if len_stack_slots == 0 {
             // Note: a callee without stack slots also has no parameters, so the translator
             //       encodes a zero `params` head and `callee_sp == caller_sp`. Propagate it
@@ -1429,15 +1421,14 @@ impl ValueStack {
         &mut self,
         callee_sp: Sp,
         callee_start: SpOffset,
-        callee_locals: u16,
-        callee_slots: u16,
+        callee_locals: usize,
+        callee_slots: usize,
         callee_params: BoundedSlotSpan,
     ) -> Result<Sp, TrapCode> {
         debug_assert!(callee_locals <= callee_slots);
-        let callee_locals = usize::from(callee_locals);
-        let callee_size = usize::from(callee_slots);
-        let params_len = usize::from(callee_params.len());
-        let params_start = usize::from(u16::from(callee_params.span().head()));
+        let callee_size = callee_slots;
+        let params_len = callee_params.len();
+        let params_start = usize::from(callee_params.span().head());
         let params_end = params_start.wrapping_add(params_len);
         if callee_size == 0 {
             // Note: see `ValueStack::push` — the frame is reused, so this is the caller's `Sp`.
@@ -1631,7 +1622,7 @@ impl CallStack {
             Some(instance) if self.instance != Some(instance) => self.instance.replace(instance),
             _ => None,
         };
-        let params_offset = usize::from(u16::from(callee_params.span().head()));
+        let params_offset = usize::from(callee_params.span().head());
         let start = self.top_start().add(params_offset)?;
         self.frames.push(Frame {
             ip: callee_ip,

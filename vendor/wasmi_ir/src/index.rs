@@ -85,79 +85,36 @@ impl fmt::Debug for InternalFunc {
     }
 }
 
-#[cfg(feature = "slot16")]
+/// A raw Wasmi stack slot, counted in 64-bit cells.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct RawSlot(pub(crate) u16);
+pub(crate) struct RawSlot(pub(crate) usize);
 
-#[cfg(not(feature = "slot16"))]
-#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct RawSlot(pub(crate) u32);
-
-/// The number of bytes in a Wasmi cell.
-const CELL_BYTES: u32 = core::mem::size_of::<u64>() as u32;
-
-#[cfg(feature = "slot16")]
-impl From<u16> for RawSlot {
+impl From<usize> for RawSlot {
     #[inline]
-    fn from(value: u16) -> Self {
+    fn from(value: usize) -> Self {
         Self(value)
     }
 }
 
-#[cfg(not(feature = "slot16"))]
-impl From<u16> for RawSlot {
-    #[inline]
-    fn from(value: u16) -> Self {
-        Self(u32::from(value) * CELL_BYTES)
-    }
-}
-
-#[cfg(feature = "slot16")]
-impl From<RawSlot> for u16 {
+impl From<RawSlot> for usize {
     #[inline]
     fn from(value: RawSlot) -> Self {
         value.0
     }
 }
 
-#[cfg(not(feature = "slot16"))]
-impl From<RawSlot> for u16 {
-    #[inline]
-    fn from(value: RawSlot) -> Self {
-        (value.0 / CELL_BYTES) as _
-    }
-}
-
-#[cfg(feature = "slot16")]
-impl RawSlot {
-    /// Returns the byte offset of `self`.
-    #[inline]
-    fn byte_offset(self) -> usize {
-        (u32::from(u16::from(self)) * CELL_BYTES) as _
-    }
-}
-
-#[cfg(not(feature = "slot16"))]
-impl RawSlot {
-    /// Returns the byte offset of `self`.
-    #[inline]
-    fn byte_offset(self) -> usize {
-        self.0 as _
-    }
-}
-
-/// A Wasmi stack slot index.
+/// A Wasmi stack slot index, counted in 64-bit cells.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Slot(pub(crate) RawSlot);
 
-impl From<u16> for Slot {
+impl From<usize> for Slot {
     #[inline]
-    fn from(value: u16) -> Self {
+    fn from(value: usize) -> Self {
         Self(RawSlot::from(value))
     }
 }
 
-impl From<Slot> for u16 {
+impl From<Slot> for usize {
     #[inline]
     fn from(value: Slot) -> Self {
         value.0.into()
@@ -171,9 +128,8 @@ impl Slot {
     ///
     /// - Calling this with `n == 0` just returns `self`.
     /// - This has wrapping semantics with respect to the underlying index.
-    pub fn next_n(self, n: u16) -> Self {
-        let offset = RawSlot::from(n).0;
-        let new_index = self.0.0.wrapping_add(offset);
+    pub fn next_n(self, n: usize) -> Self {
+        let new_index = self.0.0.wrapping_add(n);
         Self(RawSlot(new_index))
     }
 
@@ -183,9 +139,8 @@ impl Slot {
     ///
     /// - Calling this with `n == 0` just returns `self`.
     /// - This has wrapping semantics with respect to the underlying index.
-    pub fn prev_n(self, n: u16) -> Self {
-        let offset = RawSlot::from(n).0;
-        let new_index = self.0.0.wrapping_sub(offset);
+    pub fn prev_n(self, n: usize) -> Self {
+        let new_index = self.0.0.wrapping_sub(n);
         Self(RawSlot(new_index))
     }
 
@@ -197,10 +152,5 @@ impl Slot {
     /// Returns the [`Slot`] with the previous contiguous index.
     pub fn prev(self) -> Self {
         self.prev_n(1)
-    }
-
-    /// Returns the byte offset of `self`.
-    pub fn byte_offset(self) -> usize {
-        self.0.byte_offset()
     }
 }

@@ -56,7 +56,6 @@ debug = []
 default = ["std"]
 memory64 = []
 simd = ["wasmi_core/simd"]
-slot16 = []
 std = ["wasmi_core/std"]
 
 [lib]

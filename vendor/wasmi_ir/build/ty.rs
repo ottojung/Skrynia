@@ -216,7 +216,7 @@ pub enum FieldTy {
     V128,
     ShiftAmount,
     EmptyTuple,
-    Local(u16),
+    Local(usize),
 }
 
 impl FieldTy {

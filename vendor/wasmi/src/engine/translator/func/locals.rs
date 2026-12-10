@@ -44,12 +44,6 @@ impl LocalsRegistry {
         self.len_locals
     }
 
-    /// The maximum number of local variables per function.
-    ///
-    /// Function slots are addressed by a `u16` span, which is the actual
-    /// representation bound; there is no smaller engine policy.
-    const LOCAL_VARIABLES_MAX: usize = u16::MAX as usize;
-
     /// The maximum number of local variables in the fast `tys_first` vector.
     const FIRST_TYS_MAX: usize = 100;
 
@@ -62,19 +56,19 @@ impl LocalsRegistry {
         if amount == 0 {
             return Ok(());
         }
-        if self.len().saturating_add(amount) > Self::LOCAL_VARIABLES_MAX {
-            return Err(Error::from(TranslationError::TooManyFunctionParams));
-        }
+        let Some(new_len) = self.len_locals.checked_add(amount) else {
+            return Err(Error::from(TranslationError::AllocatedTooManySlots));
+        };
         let vacant_first = Self::FIRST_TYS_MAX.saturating_sub(self.tys_first.len());
         let push_to_first = cmp::min(vacant_first, amount);
         self.tys_first.extend(iter::repeat_n(ty, push_to_first));
         let remaining_amount = amount - push_to_first;
-        let remaining_index = (self.len() + amount - 1) as u32;
+        let remaining_index = new_len - 1;
         if remaining_amount > 0 {
             self.tys_remaining
                 .push(LocalGroup::new(remaining_index, ty));
         }
-        self.len_locals += amount;
+        self.len_locals = new_len;
         Ok(())
     }
 
@@ -112,7 +106,10 @@ impl LocalsRegistry {
         }
         match self
             .tys_remaining
-            .binary_search_by_key(&index.0, LocalGroup::max_index)
+            .binary_search_by_key(
+                &usize::try_from(index.0).expect("a u32 local index fits the host index"),
+                LocalGroup::max_index,
+            )
         {
             Err(i) if i == self.tys_remaining.len() => None,
             Ok(i) | Err(i) => Some(self.tys_remaining[i].ty()),
@@ -124,19 +121,19 @@ impl LocalsRegistry {
 #[derive(Debug, Copy, Clone)]
 struct LocalGroup {
     /// The local index of the first local in the group.
-    max_index: u32,
+    max_index: usize,
     /// The shared type of the locals in the local group.
     ty: ValType,
 }
 
 impl LocalGroup {
     /// Creates a new [`LocalGroup`].
-    fn new(max_index: u32, ty: ValType) -> Self {
+    fn new(max_index: usize, ty: ValType) -> Self {
         Self { max_index, ty }
     }
 
     /// Returns the maximum index of the local variables in the [`LocalGroup`].
-    fn max_index(&self) -> u32 {
+    fn max_index(&self) -> usize {
         self.max_index
     }
 

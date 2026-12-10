@@ -1,5 +1,8 @@
-use crate::{Val, ValType, core::CoreFuncType, errors::FuncError};
-
+use crate::{
+    Val, ValType,
+    core::{CoreFuncType, FuncTypeError},
+    errors::FuncError,
+};
 /// Types that are dynamically typed, such as [`ValType`].
 pub trait DynamicallyTyped {
     /// Returns the [`ValType`] of `self`.
@@ -30,6 +33,22 @@ impl FuncType {
     /// # Errors
     ///
     /// If an out of bounds number of parameters or results are given.
+    pub fn try_new<P, R>(params: P, results: R) -> Result<Self, FuncTypeError>
+    where
+        P: IntoIterator,
+        R: IntoIterator,
+        <P as IntoIterator>::IntoIter: Iterator<Item = ValType> + ExactSizeIterator,
+        <R as IntoIterator>::IntoIter: Iterator<Item = ValType> + ExactSizeIterator,
+    {
+        let core = CoreFuncType::new(params, results)?;
+        Ok(Self { core })
+    }
+
+    /// Creates a new [`FuncType`].
+    ///
+    /// # Panics
+    ///
+    /// If an out of bounds number of parameters or results are given.
     pub fn new<P, R>(params: P, results: R) -> Self
     where
         P: IntoIterator,
@@ -37,11 +56,10 @@ impl FuncType {
         <P as IntoIterator>::IntoIter: Iterator<Item = ValType> + ExactSizeIterator,
         <R as IntoIterator>::IntoIter: Iterator<Item = ValType> + ExactSizeIterator,
     {
-        let core = match CoreFuncType::new(params, results) {
+        match Self::try_new(params, results) {
             Ok(func_type) => func_type,
             Err(error) => panic!("failed to create function type: {error}"),
-        };
-        Self { core }
+        }
     }
 
     /// Returns the parameter types of the function type.
@@ -55,12 +73,12 @@ impl FuncType {
     }
 
     /// Returns the number of parameter types of the function type.
-    pub(crate) fn len_params(&self) -> u16 {
+    pub(crate) fn len_params(&self) -> u32 {
         self.core.len_params()
     }
 
     /// Returns the number of result types of the function type.
-    pub(crate) fn len_results(&self) -> u16 {
+    pub(crate) fn len_results(&self) -> u32 {
         self.core.len_results()
     }
 

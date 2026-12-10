@@ -24,7 +24,7 @@ impl SlotSpan {
     }
 
     /// Returns a [`SlotSpanIter`] yielding `len` [`Slot`]s.
-    pub fn iter(self, len: u16) -> SlotSpanIter {
+    pub fn iter(self, len: usize) -> SlotSpanIter {
         SlotSpanIter::new(self.0, len)
     }
 
@@ -37,7 +37,7 @@ impl SlotSpan {
 /// A [`SlotSpan`] with a statically known number of [`Slot`].
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(transparent)]
-pub struct FixedSlotSpan<const N: u16> {
+pub struct FixedSlotSpan<const N: usize> {
     /// The underlying [`SlotSpan`] without the known length.
     span: SlotSpan,
 }
@@ -52,7 +52,7 @@ impl FixedSlotSpan<2> {
     }
 }
 
-impl<const N: u16> FixedSlotSpan<N> {
+impl<const N: usize> FixedSlotSpan<N> {
     /// Creates a new [`SlotSpan`] starting with the given `start` [`Slot`].
     pub fn new(span: SlotSpan) -> Result<Self, Error> {
         let head = span.head();
@@ -96,7 +96,7 @@ impl<const N: u16> FixedSlotSpan<N> {
     }
 
     /// Returns the number of [`Slot`]s in `self`.
-    pub fn len(self) -> u16 {
+    pub fn len(self) -> usize {
         N
     }
 
@@ -106,7 +106,7 @@ impl<const N: u16> FixedSlotSpan<N> {
     }
 }
 
-impl<const N: u16> IntoIterator for &FixedSlotSpan<N> {
+impl<const N: usize> IntoIterator for &FixedSlotSpan<N> {
     type Item = Slot;
     type IntoIter = SlotSpanIter;
 
@@ -115,7 +115,7 @@ impl<const N: u16> IntoIterator for &FixedSlotSpan<N> {
     }
 }
 
-impl<const N: u16> IntoIterator for FixedSlotSpan<N> {
+impl<const N: usize> IntoIterator for FixedSlotSpan<N> {
     type Item = Slot;
     type IntoIter = SlotSpanIter;
 
@@ -130,12 +130,12 @@ pub struct BoundedSlotSpan {
     /// The first [`Slot`] in `self`.
     span: SlotSpan,
     /// The number of [`Slot`] in `self`.
-    len: u16,
+    len: usize,
 }
 
 impl BoundedSlotSpan {
     /// Creates a new [`BoundedSlotSpan`] from the given `span` and `len`.
-    pub fn new(span: SlotSpan, len: u16) -> Self {
+    pub fn new(span: SlotSpan, len: usize) -> Self {
         Self { span, len }
     }
 
@@ -170,7 +170,7 @@ impl BoundedSlotSpan {
     }
 
     /// Returns the number of [`Slot`] in `self`.
-    pub fn len(&self) -> u16 {
+    pub fn len(&self) -> usize {
         self.len
     }
 
@@ -213,7 +213,7 @@ impl SlotSpanIter {
     /// # Panics
     ///
     /// If the `start..end` [`Slot`] span indices are out of bounds.
-    fn new(start: Slot, len: u16) -> Self {
+    fn new(start: Slot, len: usize) -> Self {
         let next = start;
         let last = start.next_n(len);
         debug_assert!(next <= last);
@@ -226,8 +226,8 @@ impl SlotSpanIter {
     }
 
     /// Returns the remaining number of [`Slot`]s yielded by the [`SlotSpanIter`].
-    pub fn len(&self) -> u16 {
-        u16::from(self.last).abs_diff(u16::from(self.next))
+    pub fn len(&self) -> usize {
+        usize::from(self.last).abs_diff(usize::from(self.next))
     }
 
     /// Returns `true` if `self` yields no more [`Slot`]s.
@@ -293,6 +293,6 @@ impl DoubleEndedIterator for SlotSpanIter {
 
 impl ExactSizeIterator for SlotSpanIter {
     fn len(&self) -> usize {
-        usize::from(SlotSpanIter::len(self))
+        SlotSpanIter::len(self)
     }
 }

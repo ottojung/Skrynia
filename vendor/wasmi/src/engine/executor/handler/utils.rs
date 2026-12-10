@@ -72,7 +72,7 @@ macro_rules! consume_fuel {
 pub fn compile_or_get_func_entry(
     store: &mut PrunedStore,
     func: &FuncEntry,
-) -> Result<(Ip, u16, u16), Error> {
+) -> Result<(Ip, usize, usize), Error> {
     let (fuel, features) = store.inner_mut().fuel_and_features();
     let compiled_func = func.get_or_compile(Some(fuel), features)?;
     let ip = Ip::from(compiled_func.ops());
@@ -229,7 +229,7 @@ impl GetValue<f64> for ir::Reg<f64> {
     }
 }
 
-impl<const N: u16, T> GetValue<T> for Local<N>
+impl<const N: usize, T> GetValue<T> for Local<N>
 where
     T: LoadFromCellsByValue,
 {
@@ -358,7 +358,7 @@ where
     }
 }
 
-impl<const N: u16, T> SetValue<T> for Local<N>
+impl<const N: usize, T> SetValue<T> for Local<N>
 where
     T: StoreToCells,
 {
@@ -497,7 +497,7 @@ where
     <T as SetValue<V>>::set_value(dst, src, sp, ireg, freg32, freg64)
 }
 
-pub fn exec_copy_span(sp: Sp, dst: SlotSpan, src: SlotSpan, len: u16) {
+pub fn exec_copy_span(sp: Sp, dst: SlotSpan, src: SlotSpan, len: usize) {
     debug_assert_ne!(dst, src);
     debug_assert!(len > 0);
     let op = match dst.head() <= src.head() {
@@ -507,7 +507,7 @@ pub fn exec_copy_span(sp: Sp, dst: SlotSpan, src: SlotSpan, len: u16) {
     op(sp, dst, src, len)
 }
 
-pub fn exec_copy_span_asc(sp: Sp, dst: SlotSpan, src: SlotSpan, len: u16) {
+pub fn exec_copy_span_asc(sp: Sp, dst: SlotSpan, src: SlotSpan, len: usize) {
     debug_assert!(dst.head() < src.head());
     debug_assert!(len > 0);
     let mut dst = dst.head();
@@ -521,7 +521,7 @@ pub fn exec_copy_span_asc(sp: Sp, dst: SlotSpan, src: SlotSpan, len: u16) {
     }
 }
 
-pub fn exec_copy_span_des(sp: Sp, dst: SlotSpan, src: SlotSpan, len: u16) {
+pub fn exec_copy_span_des(sp: Sp, dst: SlotSpan, src: SlotSpan, len: usize) {
     debug_assert!(dst.head() > src.head());
     debug_assert!(len > 0);
     let dst_end = dst.head();

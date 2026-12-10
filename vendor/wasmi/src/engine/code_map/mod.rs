@@ -951,14 +951,14 @@ pub struct CompiledFuncEntry {
     /// # Note
     ///
     /// This includes defined Wasm function parameters and locals.
-    len_local_slots: u16,
+    len_local_slots: usize,
     /// The total number of stack slots used by the [`EngineFunc`].
     ///
     /// # Note
     ///
     /// This includes stack slots to store the function local constant values,
     /// function parameters, function locals and dynamically used stack slots.
-    len_stack_slots: u16,
+    len_stack_slots: usize,
 }
 
 impl CompiledFuncEntry {
@@ -973,7 +973,7 @@ impl CompiledFuncEntry {
     ///
     /// - If `ops` is empty.
     /// - If `ops` contains more than `i32::MAX` encoded bytes.
-    pub fn new(len_local_slots: u16, len_stack_slots: u16, ops: &[u8]) -> Self {
+    pub fn new(len_local_slots: usize, len_stack_slots: usize, ops: &[u8]) -> Self {
         debug_assert!(len_local_slots <= len_stack_slots);
         let ops: Pin<Box<[u8]>> = Pin::new(ops.into());
         debug_assert!(
@@ -1004,9 +1004,9 @@ pub struct CompiledFuncRef<'a> {
     /// The sequence of encoded [`Op`]s of the [`CompiledFuncEntry`].
     ops: Pin<&'a [u8]>,
     /// The total number of stack slots used for locals of the [`EngineFunc`].
-    len_local_slots: u16,
+    len_local_slots: usize,
     /// The number of stack slots used by the [`EngineFunc`].
-    len_stack_slots: u16,
+    len_stack_slots: usize,
 }
 
 impl<'a> From<&'a CompiledFuncEntry> for CompiledFuncRef<'a> {
@@ -1029,13 +1029,13 @@ impl<'a> CompiledFuncRef<'a> {
 
     /// Returns the total number of stack slots used for locals of the [`EngineFunc`].
     #[inline]
-    pub fn len_local_slots(&self) -> u16 {
+    pub fn len_local_slots(&self) -> usize {
         self.len_local_slots
     }
 
     /// Returns the total number of stack slots used by the [`EngineFunc`].
     #[inline]
-    pub fn len_stack_slots(&self) -> u16 {
+    pub fn len_stack_slots(&self) -> usize {
         self.len_stack_slots
     }
 }

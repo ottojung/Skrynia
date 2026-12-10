@@ -9,7 +9,7 @@ use core::convert::identity;
 
 /// Returns the number of Wasmi engine cell slots required to represent a [`ValType`] `ty`.
 #[inline]
-pub fn required_cells_for_ty(ty: ValType) -> u16 {
+pub fn required_cells_for_ty(ty: ValType) -> usize {
     match ty {
         #[cfg(feature = "simd")]
         ValType::V128 => 2,
@@ -19,16 +19,12 @@ pub fn required_cells_for_ty(ty: ValType) -> u16 {
 
 /// Returns the number of Wasmi engine cell slots required to represent a slice of [`ValType`] `tys`.
 #[inline]
-pub fn required_cells_for_tys(tys: &[ValType]) -> Result<u16, Error> {
-    let len_cells: usize = tys
-        .iter()
-        .copied()
-        .map(required_cells_for_ty)
-        .map(usize::from)
-        .sum();
-    len_cells
-        .try_into()
-        .map_err(|_| Error::from(TranslationError::SlotAccessOutOfBounds))
+pub fn required_cells_for_tys(tys: &[ValType]) -> Result<usize, Error> {
+    tys.iter().copied().try_fold(0usize, |len_cells, ty| {
+        len_cells
+            .checked_add(required_cells_for_ty(ty))
+            .ok_or_else(|| Error::from(TranslationError::SlotAccessOutOfBounds))
+    })
 }
 
 impl Typed for ExternRef {
