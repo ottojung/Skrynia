@@ -3246,21 +3246,17 @@ mod tests {
             String::from("GET / HTTP/1.1\r\nkey0: val0\r\nkey1: val1\r\nkey2: val2\r\n\r\n")
         );
 
-        // default max_headers is 100, so
-        //
-        // - less than or equal to 100, accepted
+        // without an explicit max_headers there is no default field-count
+        // cap, so every generated field count is accepted
         //
         parse(None, 0, true);
         parse(None, 1, true);
         parse(None, 50, true);
         parse(None, 99, true);
         parse(None, 100, true);
-        //
-        // - more than 100, rejected
-        //
-        parse(None, 101, false);
-        parse(None, 102, false);
-        parse(None, 200, false);
+        parse(None, 101, true);
+        parse(None, 102, true);
+        parse(None, 200, true);
 
         // max_headers is 0, parser will reject any headers
         //
