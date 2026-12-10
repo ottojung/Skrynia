@@ -52,7 +52,7 @@ pub struct ModuleParser {
     /// The underlying Wasm parser.
     parser: WasmParser,
     /// The number of compiled or processed functions.
-    engine_funcs: u32,
+    engine_funcs: usize,
 }
 
 #[cfg_attr(not(feature = "validate"), allow(unused_mut, unused_variables))]
@@ -491,9 +491,13 @@ impl ModuleParser {
         self.engine_funcs += 1;
         // We have to adjust the initial func reference to the first
         // internal function before we process any of the internal functions.
-        let len_func_imports = u32::try_from(module.len_funcs_imports())
-            .unwrap_or_else(|_| panic!("too many imported functions"));
-        let func_idx = FuncIdx::from(index + len_func_imports);
+        // The Wasm module index space stays `u32` even though `index` is host-sized.
+        let wasm_index = index
+            .checked_add(module.len_funcs_imports())
+            .unwrap_or_else(|| panic!("too many functions"));
+        let func_idx = FuncIdx::from(
+            u32::try_from(wasm_index).unwrap_or_else(|_| panic!("too many functions")),
+        );
         (func_idx, engine_func)
     }
 

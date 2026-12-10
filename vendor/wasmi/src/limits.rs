@@ -41,6 +41,8 @@ pub enum LimitsError {
     TooManyImports,
     /// Wasm module declares too many functions.
     TooManyFunctions,
+    /// The engine's compiled-function index space is exhausted.
+    TooManyEngineFunctions,
     /// Function has too many parameters.
     TooManyFuncParams,
     /// Function has too many results.
@@ -123,6 +125,7 @@ impl fmt::Display for LimitsError {
             Self::TooManyTypes => "Wasm module uses too many types",
             Self::TooManyImports => "Wasm module has too many imports",
             Self::TooManyFunctions => "Wasm module declares too many functions",
+            Self::TooManyEngineFunctions => "engine has too many compiled functions",
             Self::TooManyFuncParams => "function has too many parameters",
             Self::TooManyFuncResults => "function has too many results",
             Self::TooManyTables => "Wasm module has too many tables",

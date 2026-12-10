@@ -3,26 +3,9 @@ use crate::core::V128;
 #[cfg(feature = "simd")]
 use crate::core::simd::ImmLaneIdx;
 use crate::{
-    Address,
-    BlockFuel,
-    BoundedSlotSpan,
-    BranchOffset,
-    DataAddr,
-    ElemAddr,
-    FixedSlotSpan,
-    FuncAddr,
-    FuncType,
-    GlobalAddr,
-    InternalFunc,
-    Local,
-    MemoryAddr,
-    Offset,
-    Offset16,
-    Reg,
-    Slot,
-    SlotAndReg,
-    Table0,
-    TableAddr,
+    Address, BlockFuel, BoundedSlotSpan, BranchOffset, DataAddr, ElemAddr, FixedSlotSpan, FuncAddr,
+    FuncType, GlobalAddr, InternalFunc, Local, MemoryAddr, Offset, Offset16, Reg, Slot, SlotAndReg,
+    Table0, TableAddr,
     core::{ShiftAmount, TrapCode, ValType},
 };
 use core::num::NonZero;
@@ -95,8 +78,16 @@ impl Reg<f64> {
 }
 
 #[test]
-fn op_size_of_and_alignment() {
-    // The widest operators carry a slot span plus several slots.
-    assert_eq!(core::mem::size_of::<Op>(), 48);
-    assert_eq!(core::mem::align_of::<Op>(), 8);
+fn op_operands_use_host_width() {
+    // The native IR is not a fixed-size wire format; correctness requires
+    // that its operands carry their whole host representations.
+    assert_eq!(core::mem::size_of::<Slot>(), core::mem::size_of::<usize>());
+    assert_eq!(
+        core::mem::size_of::<FuncType>(),
+        core::mem::size_of::<usize>()
+    );
+    assert_eq!(
+        core::mem::size_of::<BranchOffset>(),
+        core::mem::size_of::<isize>()
+    );
 }

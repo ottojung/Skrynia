@@ -22,18 +22,18 @@ define_handle! {
     /// - Requires another indirection to acquire information such as parameter
     ///   or result types of the underlying [`FuncType`].
     #[derive(PartialEq, Eq)]
-    struct DedupFuncType(u32, EngineOwned) => FuncType;
+    struct DedupFuncType(usize, EngineOwned) => FuncType;
 }
 
 impl DedupFuncType {
-    /// Returns the raw `u32` representation of `self`, dropping its engine association.
+    /// Returns the host-sized raw representation of `self`, dropping its engine association.
     ///
     /// # Note
     ///
     /// This is used to encode a [`DedupFuncType`] into Wasmi bytecode where the engine
     /// association is implied by the function body that stores it.
     #[inline]
-    pub(crate) fn repr_entity(self) -> u32 {
+    pub(crate) fn repr_entity(self) -> usize {
         self.0.value.raw()
     }
 }
@@ -111,5 +111,24 @@ impl FuncTypeRegistry {
         self.func_types
             .get(raw_key)
             .unwrap_or_else(|err| panic!("failed to resolve function type at {key:?}: {err}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Handle, engine::EngineId};
+
+    #[test]
+    fn dedup_func_type_keeps_host_sized_representation() {
+        assert_eq!(
+            core::mem::size_of::<RawHandle<DedupFuncType>>(),
+            core::mem::size_of::<usize>()
+        );
+        let engine_id = EngineId::new();
+        for value in [0, 1, u32::MAX as usize, usize::MAX] {
+            let ty = DedupFuncType::from_raw(engine_id.wrap(RawHandle::new(value)));
+            assert_eq!(ty.repr_entity(), value);
+        }
     }
 }

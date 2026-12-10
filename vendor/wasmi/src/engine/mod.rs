@@ -73,7 +73,7 @@ use alloc::{
     sync::{Arc, Weak},
     vec::Vec,
 };
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::sync::atomic::{AtomicUsize, Ordering};
 use spin::{Mutex, RwLock};
 #[cfg(feature = "validate")]
 use wasmparser::FuncValidatorAllocations;
@@ -93,13 +93,13 @@ use crate::Store;
 ///
 /// Used to protect against invalid entity indices.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
-pub struct EngineId(u32);
+pub struct EngineId(usize);
 
 impl EngineId {
     /// Returns a new unique [`EngineId`].
     fn new() -> Self {
         /// A static store index counter.
-        static CURRENT_STORE_IDX: AtomicU32 = AtomicU32::new(0);
+        static CURRENT_STORE_IDX: AtomicUsize = AtomicUsize::new(0);
         let next_idx = CURRENT_STORE_IDX.fetch_add(1, Ordering::AcqRel);
         Self(next_idx)
     }
@@ -221,7 +221,7 @@ impl Engine {
     /// Allocates `amount` new uninitialized [`EngineFunc`] to the [`CodeMap`].
     ///
     /// Returns a range of [`EngineFunc`]s to allow accessing the allocated [`EngineFunc`].
-    pub(super) fn alloc_funcs(&self, amount: usize) -> EngineFuncSpan {
+    pub(super) fn alloc_funcs(&self, amount: usize) -> Result<EngineFuncSpan, Error> {
         self.inner.alloc_funcs(amount)
     }
 
@@ -675,7 +675,7 @@ impl EngineInner {
     /// Allocates `amount` new uninitialized [`EngineFunc`] to the [`CodeMap`].
     ///
     /// Returns a range of [`EngineFunc`]s to allow accessing the allocated [`EngineFunc`].
-    fn alloc_funcs(&self, amount: usize) -> EngineFuncSpan {
+    fn alloc_funcs(&self, amount: usize) -> Result<EngineFuncSpan, Error> {
         self.code_map.alloc_funcs(amount)
     }
 

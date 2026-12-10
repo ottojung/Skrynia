@@ -2,6 +2,7 @@ mod branches;
 mod call;
 mod features;
 mod func;
+mod handles;
 mod locals;
 mod memories;
 mod type_complexity;

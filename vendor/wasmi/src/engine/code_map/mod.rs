@@ -25,9 +25,10 @@ use crate::{
     core::{Fuel, FuelCostsProvider, hint},
     engine::{ResumableOutOfFuelError, utils::unreachable_unchecked},
     errors::FuelError,
+    limits::LimitsError,
     module::{FuncIdx, ModuleHeader},
 };
-use alloc::boxed::Box;
+use alloc::{boxed::Box, vec::Vec};
 use core::{
     cell::UnsafeCell,
     fmt,
@@ -49,17 +50,19 @@ use crate::ir::Op;
 /// The number of functions stored in the first bucket represented as `log2`.
 const LEN_BUCKET0_LOG2: usize = 5;
 
-/// The maximum allowed number of functions in a [`CodeMap`].
-///
-/// A function is addressed by a `u32` index, so the wasm index space is the
-/// actual representational bound. Buckets grow exponentially, so this costs
-/// only the few bucket slots between the former JS-API default and `u32::MAX`.
-const MAX_FUNCS: usize = u32::MAX as usize;
-
 /// The number of functions stored in the first bucket.
 ///
 /// Derived from [`LEN_BUCKET0_LOG2`].
-const LEN_BUCKET0: u64 = 1 << LEN_BUCKET0_LOG2;
+const LEN_BUCKET0: usize = 1 << LEN_BUCKET0_LOG2;
+
+/// The maximum number of functions addressable by the bucket geometry.
+///
+/// Bucket `n` stores `1 << (LEN_BUCKET0_LOG2 + n)` functions, so the largest
+/// representable bucket has `1 << (usize::BITS - 1)` entries. Summing the
+/// buckets up to that one covers `usize::MAX - (LEN_BUCKET0 - 1)` functions.
+/// This is the geometry's representational maximum, not a resource policy:
+/// any lower bound comes from the allocator failing to provide a bucket.
+const MAX_FUNCS: usize = usize::MAX - (LEN_BUCKET0 - 1);
 
 /// The number of buckets required to satisfy [`LEN_BUCKET0_LOG2`] and [`MAX_FUNCS`].
 ///
@@ -90,13 +93,15 @@ impl CodeMap {
     ///
     /// - [`CodeMap::init_func_as_compiled`]
     /// - [`CodeMap::init_func_as_uncompiled`]
-    pub fn alloc_funcs(&self, amount: usize) -> EngineFuncSpan {
+    ///
+    /// # Errors
+    ///
+    /// - If the engine's function index space is exhausted.
+    /// - If a bucket cannot be allocated.
+    pub fn alloc_funcs(&self, amount: usize) -> Result<EngineFuncSpan, Error> {
         // The writer lock serializes concurrent allocators; readers never take it.
         let _guard = self.alloc_lock.lock();
-        match self.funcs.alloc_funcs(amount) {
-            Ok(span) => span,
-            Err(err) => panic!("failed to alloc funcs: {err}"),
-        }
+        self.funcs.alloc_funcs(amount)
     }
 
     /// Returns a shared reference to the [`FuncEntry`] of `func` if published.
@@ -262,27 +267,41 @@ impl Funcs {
     /// observe (reader slots are `< required_buckets_for_len(start)`).
     fn alloc_funcs(&self, n: usize) -> Result<EngineFuncSpan, Error> {
         let start = self.len_funcs.load(Ordering::Relaxed);
-        let end = start
-            .checked_add(n)
-            .filter(|&end| end <= MAX_FUNCS)
-            .unwrap(); // TODO: proper error handling
+        let Some(end) = start.checked_add(n).filter(|&end| end <= MAX_FUNCS) else {
+            return Err(Error::from(LimitsError::TooManyEngineFunctions));
+        };
         let current_buckets = Self::required_buckets_for_len(start);
         let needed = Self::required_buckets_for_len(end);
         let base = self.buckets.get().cast::<Option<RawFuncsBucket>>();
+        // Allocate every new bucket before publishing any of them. On failure
+        // the raw buckets allocated so far are freed and no slot is written.
+        let mut pending = [None; MAX_BUCKETS];
         for n in current_buckets..needed {
-            let bucket = FuncsBucket::new(Self::size_of_bucket_at(n));
-            let (raw, _len) = bucket.into_raw_parts();
+            match FuncsBucket::new(Self::size_of_bucket_at(n)) {
+                Ok(bucket) => pending[n - current_buckets] = Some(bucket.into_raw_parts().0),
+                Err(err) => {
+                    for (offset, raw) in pending.into_iter().enumerate() {
+                        let Some(raw) = raw else { break };
+                        let len = Self::size_of_bucket_at(current_buckets + offset);
+                        drop(unsafe { FuncsBucket::from_raw_parts(raw, len) });
+                    }
+                    return Err(err);
+                }
+            }
+        }
+        for (offset, raw) in pending.into_iter().enumerate() {
+            let Some(raw) = raw else { break };
             // Safety: slot `n` is
             //   - freshly allocated
             //   - not yet published
             //   - disjoint from any slot a concurrent reader may observe
-            unsafe { base.add(n).write(Some(raw)) };
+            unsafe { base.add(current_buckets + offset).write(Some(raw)) };
         }
         // Finally, store the updated `len_funcs` to publish the `self.buckets` changes.
         self.len_funcs.store(end, Ordering::Release);
         Ok(EngineFuncSpan::new(
-            EngineFunc::from(start as u32),
-            EngineFunc::from(end as u32),
+            EngineFunc::from(start),
+            EngineFunc::from(end),
         ))
     }
 
@@ -307,7 +326,7 @@ impl Funcs {
     #[inline]
     pub unsafe fn get_within(&self, func: EngineFunc, len_funcs: usize) -> Option<&FuncEntry> {
         use crate::core::hint::unlikely;
-        if unlikely(u32::from(func) as usize >= len_funcs) {
+        if unlikely(usize::from(func) >= len_funcs) {
             return None;
         }
         let (bucket, slot) = Self::locate(func);
@@ -323,30 +342,39 @@ impl Funcs {
     }
 
     /// Maps a global function `index` to its `(bucket, slot)` position.
+    ///
+    /// The caller must provide an index below [`MAX_FUNCS`], which makes
+    /// `index + LEN_BUCKET0` fit in a `usize` without wrapping.
     #[inline]
     fn locate(func: EngineFunc) -> (usize, usize) {
-        let index = u32::from(func);
-        let j = u64::from(index) + LEN_BUCKET0;
-        let msb = 63 - j.leading_zeros() as usize; // floor(log2(j))
+        let index = usize::from(func);
+        debug_assert!(index < MAX_FUNCS);
+        let j = index + LEN_BUCKET0;
+        let msb = usize::BITS as usize - 1 - j.leading_zeros() as usize; // floor(log2(j))
         let bucket = msb - LEN_BUCKET0_LOG2;
-        let slot = (j - (1u64 << msb)) as usize;
+        let slot = j - (1usize << msb);
         (bucket, slot)
     }
 
     /// Returns the number of [`FuncsBucket`] required to store `len` functions in total.
+    ///
+    /// The caller must provide `len <= MAX_FUNCS`, which makes
+    /// `(len - 1) + LEN_BUCKET0` fit in a `usize` without wrapping.
     #[inline]
     const fn required_buckets_for_len(len: usize) -> usize {
         if len == 0 {
             return 0;
         }
-        let j = (len as u64 - 1) + LEN_BUCKET0;
-        let msb = 63 - j.leading_zeros() as usize;
+        debug_assert!(len <= MAX_FUNCS);
+        let j = (len - 1) + LEN_BUCKET0;
+        let msb = usize::BITS as usize - 1 - j.leading_zeros() as usize;
         (msb - LEN_BUCKET0_LOG2) + 1
     }
 
     /// Returns the number of functions stored in the bucket at index `n`.
     #[inline]
     fn size_of_bucket_at(n: usize) -> usize {
+        debug_assert!(n < MAX_BUCKETS);
         1usize << (LEN_BUCKET0_LOG2 + n)
     }
 
@@ -388,11 +416,20 @@ pub struct FuncsBucket {
 
 impl FuncsBucket {
     /// Creates a new [`FuncsBucket`] with a fixed `size`.
+    ///
+    /// # Errors
+    ///
+    /// If the bucket's allocation cannot be represented or provided.
     #[inline]
-    pub fn new(size: usize) -> Self {
-        Self {
-            funcs: iter::repeat_with(FuncEntry::uninit).take(size).collect(),
-        }
+    pub fn new(size: usize) -> Result<Self, Error> {
+        let mut funcs = Vec::new();
+        funcs
+            .try_reserve_exact(size)
+            .map_err(|_| Error::from(TranslationError::OutOfSystemMemory))?;
+        funcs.extend(iter::repeat_with(FuncEntry::uninit).take(size));
+        Ok(Self {
+            funcs: funcs.into_boxed_slice(),
+        })
     }
 
     /// Destructs `self` into its raw parts, a [`RawFuncsBucket`] and its length.
@@ -1028,5 +1065,126 @@ impl<'a> CompiledFuncRef<'a> {
     #[inline]
     pub fn len_stack_slots(&self) -> usize {
         self.len_stack_slots
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn engine_func_uses_host_index_width() {
+        assert_eq!(
+            core::mem::size_of::<EngineFunc>(),
+            core::mem::size_of::<usize>()
+        );
+        for value in [0, 1, u32::MAX as usize, usize::MAX] {
+            assert_eq!(usize::from(EngineFunc::from(value)), value);
+        }
+    }
+
+    #[test]
+    fn bucket_geometry_is_overflow_free_at_its_maximum() {
+        assert_eq!(MAX_FUNCS, usize::MAX - (LEN_BUCKET0 - 1));
+        assert_eq!(Funcs::required_buckets_for_len(0), 0);
+        assert_eq!(Funcs::required_buckets_for_len(1), 1);
+        assert_eq!(Funcs::required_buckets_for_len(LEN_BUCKET0), 1);
+        assert_eq!(Funcs::required_buckets_for_len(LEN_BUCKET0 + 1), 2);
+        assert_eq!(Funcs::required_buckets_for_len(MAX_FUNCS), MAX_BUCKETS);
+        for bucket in 0..MAX_BUCKETS {
+            let size = Funcs::size_of_bucket_at(bucket);
+            assert!(size.is_power_of_two());
+            assert!(size <= 1usize << (usize::BITS - 1));
+            let start = size - LEN_BUCKET0;
+            assert_eq!(
+                Funcs::locate(EngineFunc::from(start)),
+                (bucket, 0),
+                "bucket {bucket} start"
+            );
+            let last = start + size - 1;
+            assert!(last < MAX_FUNCS);
+            assert_eq!(
+                Funcs::locate(EngineFunc::from(last)),
+                (bucket, size - 1),
+                "bucket {bucket} end"
+            );
+        }
+    }
+
+    #[test]
+    fn bucket_lookup_crosses_the_u32_boundary() {
+        let boundary = u32::MAX as usize;
+        for delta in -4isize..=4 {
+            let Some(index) = boundary.checked_add_signed(delta) else {
+                continue;
+            };
+            if index >= MAX_FUNCS {
+                continue;
+            }
+            let (bucket, slot) = Funcs::locate(EngineFunc::from(index));
+            assert!(bucket < MAX_BUCKETS);
+            assert!(slot < Funcs::size_of_bucket_at(bucket));
+            let msb = bucket + LEN_BUCKET0_LOG2;
+            assert_eq!((1usize << msb) - LEN_BUCKET0 + slot, index);
+        }
+    }
+
+    #[test]
+    fn engine_func_span_arithmetic_crosses_the_u32_boundary() {
+        let boundary = u32::MAX as usize;
+        let Some(start) = boundary.checked_sub(2) else {
+            return;
+        };
+        let Some(end) = boundary.checked_add(2) else {
+            return;
+        };
+        if end > MAX_FUNCS {
+            return;
+        }
+        let span = EngineFuncSpan::new(EngineFunc::from(start), EngineFunc::from(end));
+        assert_eq!(span.len(), 4);
+        for n in 0..4 {
+            assert_eq!(span.get(n), Some(EngineFunc::from(start + n)));
+            assert_eq!(span.position(EngineFunc::from(start + n)), Some(n));
+        }
+        assert_eq!(span.get(4), None);
+        assert_eq!(span.position(EngineFunc::from(end)), None);
+        let forward: Vec<_> = span.iter().collect();
+        let mut backward: Vec<_> = span.iter().rev().collect();
+        backward.reverse();
+        assert_eq!(forward, backward);
+    }
+
+    #[test]
+    fn alloc_across_the_u32_boundary_reuses_the_current_bucket() {
+        let boundary = u32::MAX as usize;
+        if boundary >= MAX_FUNCS {
+            return;
+        }
+        let start = boundary;
+        if Funcs::required_buckets_for_len(start) != Funcs::required_buckets_for_len(start + 1) {
+            return;
+        }
+        let funcs = Funcs::default();
+        funcs.len_funcs.store(start, Ordering::Release);
+        let span = funcs.alloc_funcs(1).unwrap();
+        assert_eq!(span.len(), 1);
+        assert_eq!(span.get(0), Some(EngineFunc::from(start)));
+        assert_eq!(funcs.len_funcs.load(Ordering::Acquire), start + 1);
+    }
+
+    #[test]
+    fn alloc_failure_is_returned_without_publishing() {
+        let funcs = Funcs::default();
+        assert!(funcs.alloc_funcs(usize::MAX).is_err());
+        assert_eq!(funcs.len_funcs.load(Ordering::Acquire), 0);
+
+        // The final bucket has `1 << (usize::BITS - 1)` entries. Its byte
+        // size exceeds the allocation representation for every `FuncEntry`,
+        // so the fallible reservation fails without a huge allocation.
+        let last_bucket_start = (1usize << (usize::BITS - 1)) - LEN_BUCKET0;
+        funcs.len_funcs.store(last_bucket_start, Ordering::Release);
+        assert!(funcs.alloc_funcs(1).is_err());
+        assert_eq!(funcs.len_funcs.load(Ordering::Acquire), last_bucket_start);
     }
 }

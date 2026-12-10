@@ -1,17 +1,20 @@
 /// A reference to a compiled function stored in the [`CodeMap`] of an [`Engine`](crate::Engine).
 ///
+/// This is the engine-global function index. It is host-sized and independent
+/// of the `u32` function index space of a Wasm module.
+///
 /// [`CodeMap`]: super::CodeMap
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct EngineFunc(u32);
+pub struct EngineFunc(usize);
 
-impl From<u32> for EngineFunc {
+impl From<usize> for EngineFunc {
     #[inline]
-    fn from(value: u32) -> Self {
+    fn from(value: usize) -> Self {
         Self(value)
     }
 }
 
-impl From<EngineFunc> for u32 {
+impl From<EngineFunc> for usize {
     #[inline]
     fn from(func: EngineFunc) -> Self {
         func.0
@@ -60,7 +63,7 @@ impl EngineFuncSpan {
     }
 
     /// Returns the number of [`EngineFunc`] in `self`.
-    pub fn len(&self) -> u32 {
+    pub fn len(&self) -> usize {
         debug_assert!(self.start <= self.end);
         let start = self.start.0;
         let end = self.end.0;
@@ -70,7 +73,7 @@ impl EngineFuncSpan {
     /// Returns the n-th [`EngineFunc`] in `self`, if any.
     ///
     /// Returns `None` if `n` is out of bounds.
-    pub fn get(&self, n: u32) -> Option<EngineFunc> {
+    pub fn get(&self, n: usize) -> Option<EngineFunc> {
         debug_assert!(self.start <= self.end);
         if n >= self.len() {
             return None;
@@ -78,10 +81,10 @@ impl EngineFuncSpan {
         Some(EngineFunc(self.start.0 + n))
     }
 
-    /// Returns the `u32` index of the [`EngineFunc`] in `self` if any.
+    /// Returns the index of the [`EngineFunc`] in `self` if any.
     ///
     /// Returns `None` if `func` is not contained in `self`.
-    pub fn position(&self, func: EngineFunc) -> Option<u32> {
+    pub fn position(&self, func: EngineFunc) -> Option<usize> {
         debug_assert!(self.start <= self.end);
         if func < self.start || func >= self.end {
             return None;
@@ -95,7 +98,7 @@ impl EngineFuncSpan {
     ///
     /// If `n` is out of bounds.
     #[track_caller]
-    pub fn get_or_panic(&self, n: u32) -> EngineFunc {
+    pub fn get_or_panic(&self, n: usize) -> EngineFunc {
         debug_assert!(self.start <= self.end);
         self.get(n)
             .unwrap_or_else(|| panic!("out of bounds `EngineFunc` index: {n}"))
@@ -129,7 +132,7 @@ impl Iterator for EngineFuncSpanIter {
 
     #[inline]
     fn size_hint(&self) -> (usize, Option<usize>) {
-        let remaining = self.span.len() as usize;
+        let remaining = self.span.len();
         (remaining, Some(remaining))
     }
 }
@@ -148,6 +151,6 @@ impl DoubleEndedIterator for EngineFuncSpanIter {
 impl ExactSizeIterator for EngineFuncSpanIter {
     #[inline]
     fn len(&self) -> usize {
-        self.span.len() as usize
+        self.span.len()
     }
 }

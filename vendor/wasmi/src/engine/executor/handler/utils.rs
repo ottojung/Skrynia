@@ -814,7 +814,7 @@ where
     // Note: `func_type` already stores the resolved deduplicated function type, thus the
     //       engine association dropped by `repr_entity` is implied by both operands
     //       belonging to the very engine that is executing them.
-    if actual_fnty != u32::from(func_type) {
+    if actual_fnty != usize::from(func_type) {
         return Err(TrapCode::BadSignature);
     }
     Ok((*func, func_entity))

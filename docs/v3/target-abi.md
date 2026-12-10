@@ -204,20 +204,25 @@ function stack slots with host `usize` cell indices and lengths. A `v128`
 occupies two cells, so a SIMD operand's cell span can exceed its Wasm binary
 value count. Function-type parameter and result counts are the Wasm binary
 `u32` counts, represented independently, and the function-type heap buffer is
-`usize`-indexed; the combined parameter and result buffer must fit the host
-allocation. The translator's frame layout, branch parameters, call and return
-spans, and compiled-function entries are all `usize` cell offsets checked
-against host allocation representability; there is no smaller engine span.
-Function locals use the Wasm `u32` local index space with no smaller engine
-cap. Encoded branch displacements use host `isize` pointer differences,
-with no separate compiled function byte-count ceiling.
-Instance handles and linear-memory addresses are `u32`, and Wasm binary
-index spaces and section lengths are `u32`. The kernel adds no smaller cap,
-and the vendored Wasmi and wasmparser constants are set to those
-representational maxima instead of their former JS-API defaults.
-Core validation has no expanded import/export type-complexity counter;
-that metadata belongs to the unsupported component model. Wasmi
-implements neither threads nor exception handling.
+`usize`-indexed; the combined buffer must fit the host allocation.
+The translator's frame layout, branch parameters, call and return spans,
+and compiled-function entries use `usize` cell offsets. Function locals
+use the Wasm `u32` local index space. Encoded branch displacements use
+host `isize` pointer differences, without a separate compiled byte-count
+ceiling. Compiled-function and deduplicated function-type identifiers are
+engine-global host `usize` values, distinct from the module's `u32`
+indices. Function storage grows in power-of-two buckets with checked
+geometry and fallible allocation. Core validation has no expanded
+import/export type-complexity counter; that metadata belongs to the
+unsupported component model.
+
+The remaining engine instance-handle layout combines multiple module
+index spaces in one `u32` address space, and store-local reference handles
+retain their existing `u32` representation. These are residual engine
+constraints, not additional limits required by the native machine ABI
+or physical hardware; they are subject to the same intent-record review.
+Wasm module index spaces and section lengths themselves are `u32`.
+Wasmi implements neither threads nor exception handling.
 
 The HTTP/1 connection builder disables the header-read timer. Byte buffers
 are bounded only by the Rust allocation representation, not a selected wire
