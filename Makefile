@@ -7,6 +7,8 @@ vendor-test:
 	cargo test --locked --manifest-path vendor/Cargo.toml -p wasmi_core@2.0.5 --features simd,memory64 --release --lib
 	cargo test --locked --manifest-path vendor/Cargo.toml -p wasmi_ir@2.0.5 --features simd,memory64 --release --lib
 	cargo test --locked --manifest-path vendor/Cargo.toml -p wasmparser@0.228.0 --no-default-features --features std,validate,features,simd --release --lib
+	cargo test --locked --manifest-path vendor/Cargo.toml -p http@1.5.0 --lib --test header_map
+	cargo test --locked --manifest-path vendor/Cargo.toml -p url@2.5.8 --lib --test unit
 
 lint:
 	cargo fmt --all -- --check

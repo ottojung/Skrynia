@@ -138,7 +138,10 @@ a solution. Upstream style and layout are retained in third-party sources.
 
 `make vendor-test` runs the patched Wasmi, wasmi_core, wasmi_ir and core
 wasmparser unit/integration tests, including the synthetic full-width
-reference and type-index regressions. `make test` includes this target:
+reference and type-index regressions, and the patched HTTP and URL library
+tests with their HeaderMap and URL unit suites. Hyper parser behavior is
+exercised through the kernel HTTP integration tests rather than a separate
+Hyper test workspace. `make test` includes this target:
 Cargo's normal kernel tests do not execute dependency-private tests. The
 independent `vendor/Cargo.lock` pins test-only dependencies without
 changing the production lockfile. Use the kernel's portable dispatcher,
