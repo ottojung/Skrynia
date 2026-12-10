@@ -59,10 +59,15 @@ Paths below are relative to each crate's src directory.
   address instead of narrowing it to `u16`. Function stack slots, frame
   spans, branch/call/return spans and compiled-function entries use host
   `usize` cell indices and lengths, and local registration has no smaller
-  engine cap.
-- **wasmi_ir:** `index.rs`, `encode.rs` and `decode/mod.rs` represent
-  `MemoryAddr` as `u32`, matching the Wasm memory index space and the
-  instance layout, and `FuncType` as the host `usize`; `error.rs` drops the
+  engine cap. `instance/layout.rs`, `instance/entity.rs`, `module/builder.rs`,
+  `store/inner.rs`, `engine/translator/func/mod.rs` and
+  `engine/executor/handler/utils.rs` use host-sized aggregate instance-handle
+  offsets and IR address operands, while each Wasm module index space stays
+  `u32`.
+- **wasmi_ir:** `index.rs`, `encode.rs` and `decode/mod.rs` represent every
+  instance address (`FuncAddr`, `GlobalAddr`, `MemoryAddr`, `TableAddr`,
+  `DataAddr`, `ElemAddr`) as the host `usize` of the aggregate instance-handle
+  buffer, and `FuncType` as the host `usize`; `error.rs` drops the
   now-unreachable narrowing error.
   `primitive.rs`, `span.rs`, `encode.rs` and `decode/mod.rs` use
   `isize` branch displacements and explicit encoded entry sizes.

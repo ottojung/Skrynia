@@ -72,7 +72,7 @@ struct InstanceEntityHeader {
     /// This is not derivable from the [`InstanceLayout`]: modules without a `data_count`
     /// section do not expose addresses for their data segments, so the buffer may hold more
     /// handles than the layout accounts for.
-    len_handles: u32,
+    len_handles: usize,
     state: InstanceState,
     exports: Map<Box<str>, Extern>,
     layout: InstanceLayout,
@@ -145,7 +145,7 @@ fn handles_offset(entity: &InstanceEntity) -> usize {
 impl InstanceEntityHeader {
     /// Returns the number of items in the trailing `handles` buffer.
     #[inline]
-    fn len_handles(&self) -> u32 {
+    fn len_handles(&self) -> usize {
         self.len_handles
     }
 
@@ -183,7 +183,7 @@ impl InstanceEntity {
     ///
     /// # Panics
     ///
-    /// If `handles` yields more items than fit into a `u32`.
+    /// If the allocation for `handles` exceeds the host address space.
     fn alloc<I>(
         state: InstanceState,
         exports: Map<Box<str>, Extern>,
@@ -195,11 +195,8 @@ impl InstanceEntity {
     {
         let handles = Vec::from_iter(handles);
         let len = handles.len();
-        let Ok(len_handles) = u32::try_from(len) else {
-            too_many_handles(len)
-        };
         let header = InstanceEntityHeader {
-            len_handles,
+            len_handles: len,
             state,
             exports,
             layout,
@@ -265,8 +262,8 @@ impl InstanceEntity {
 
     /// Returns the [`AnyHandleAndEntity`] entry for `addr` if any.
     #[inline]
-    fn entry(&self, addr: impl Into<u32>) -> Option<&AnyHandleAndEntity> {
-        self.handles.get(addr.into() as usize)
+    fn entry(&self, addr: impl Into<usize>) -> Option<&AnyHandleAndEntity> {
+        self.handles.get(addr.into())
     }
 
     /// Warms up the entity cache of every handle so that execution never resolves lazily.
@@ -290,7 +287,7 @@ impl InstanceEntity {
             ($addr:ident, $handle:ty) => {{
                 let mut index = 0;
                 while let Some(addr) = layout.$addr(index) {
-                    let entry = &mut self.handles[u32::from(addr) as usize];
+                    let entry = &mut self.handles[usize::from(addr)];
                     // Safety: the `InstanceLayout` only yields addresses of its own group.
                     let entry = unsafe { entry.as_typed_mut::<$handle>() };
                     entry.warmup(store);
@@ -306,7 +303,7 @@ impl InstanceEntity {
         warmup!(data_addr, DataSegment);
         // initialize `table0`
         if let Some(addr) = self.header.layout.table_addr(0) {
-            let entry = &self.handles[u32::from(addr) as usize];
+            let entry = &self.handles[usize::from(addr)];
             // Safety: the `InstanceLayout` only yields addresses of its own group.
             let entry = unsafe { entry.as_typed_ref::<Table>() };
             self.header.table0 = Some(Table0Ptr::new(entry.entity()));
@@ -389,7 +386,7 @@ impl InstanceEntity {
     }
 
     /// Returns the buffer length stored in the header of `self`.
-    pub(super) fn len_handles(&self) -> u32 {
+    pub(super) fn len_handles(&self) -> usize {
         self.header.len_handles()
     }
 }
@@ -442,13 +439,13 @@ impl ThinPtr<InstanceEntity> {
     ///
     /// Same as for [`ThinPtr::as_ref`].
     #[inline]
-    unsafe fn entry(self, addr: u32) -> Option<NonNull<AnyHandleAndEntity>> {
+    unsafe fn entry(self, addr: usize) -> Option<NonNull<AnyHandleAndEntity>> {
         // Safety: guaranteed by the caller.
         if addr >= unsafe { self.header() }.len_handles() {
             return None;
         }
         // Safety: guaranteed by the caller and the bounds check above.
-        Some(unsafe { self.handles().add(addr as usize) })
+        Some(unsafe { self.handles().add(addr) })
     }
 
     /// Returns a shared reference to the [`InstanceLayout`] of the pointee.
@@ -488,7 +485,7 @@ impl ThinPtr<InstanceEntity> {
         };
         let ptr = ptr::slice_from_raw_parts(
             self.cast::<AnyHandleAndEntity>().as_ptr(),
-            len_handles as usize,
+            len_handles,
         ) as *const InstanceEntity;
         // Safety: guaranteed by the caller.
         unsafe { &*ptr }
@@ -514,7 +511,7 @@ macro_rules! impl_get_entry {
             #[inline]
             pub unsafe fn $get(self, addr: $addr_ty) -> Option<NonNull<HandleAndEntity<$handle>>> {
                 // Safety: guaranteed by the caller.
-                let entry = unsafe { self.entry(u32::from(addr)) }?;
+                let entry = unsafe { self.entry(usize::from(addr)) }?;
                 // Safety: guaranteed by the caller.
                 let typed = unsafe { AnyHandleAndEntity::into_typed_ptr::<$handle>(entry) };
                 Some(typed)

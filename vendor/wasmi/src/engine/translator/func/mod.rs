@@ -320,8 +320,20 @@ impl FuncTranslator {
     fn is_default_memory(&self, memory: ir::MemoryAddr) -> bool {
         matches!(
             self.module.instance_layout().memory_addr(0),
-            Some(addr) if u32::from(addr) == u32::from(memory)
+            Some(addr) if usize::from(addr) == usize::from(memory)
         )
+    }
+
+    /// Returns the Wasm memory index for an instance memory address.
+    ///
+    /// Memories are placed first in the instance layout, so their address equals their
+    /// Wasm index, which remains a `u32`.
+    fn memory_index(memory: ir::MemoryAddr) -> MemoryIdx {
+        let address = usize::from(memory);
+        let Ok(index) = u32::try_from(address) else {
+            panic!("memory address out of bounds: {address}")
+        };
+        MemoryIdx::from(index)
     }
 
     /// Returns the [`FuncType`] of the function that is currently translated.
@@ -406,7 +418,7 @@ impl FuncTranslator {
         let Some(addr) = self.module.instance_layout().global_addr(index) else {
             panic!("missing address for global at: {}", index)
         };
-        ir::GlobalAddr::from(u32::from(addr))
+        ir::GlobalAddr::from(usize::from(addr))
     }
 
     /// Returns the [`MemoryAddr`] for the linear memory at `index`.
@@ -416,7 +428,7 @@ impl FuncTranslator {
         let Some(addr) = self.module.instance_layout().memory_addr(index) else {
             panic!("missing address for linear memory at: {index}")
         };
-        Ok(ir::MemoryAddr::from(u32::from(addr)))
+        Ok(ir::MemoryAddr::from(usize::from(addr)))
     }
 
     /// Returns the [`TableAddr`] for the table at `index`.
@@ -426,7 +438,7 @@ impl FuncTranslator {
         let Some(addr) = self.module.instance_layout().table_addr(index) else {
             panic!("missing address for table at: {}", index)
         };
-        ir::TableAddr::from(u32::from(addr))
+        ir::TableAddr::from(usize::from(addr))
     }
 
     /// Returns the [`FuncAddr`] for the function at `index`.
@@ -436,7 +448,7 @@ impl FuncTranslator {
         let Some(addr) = self.module.instance_layout().func_addr(index) else {
             panic!("missing address for function at: {}", index)
         };
-        ir::FuncAddr::from(u32::from(addr))
+        ir::FuncAddr::from(usize::from(addr))
     }
 
     /// Returns the [`ElemAddr`] for the element segment at `index`.
@@ -446,7 +458,7 @@ impl FuncTranslator {
         let Some(addr) = self.module.instance_layout().elem_addr(index) else {
             panic!("missing address for element segment at: {}", index)
         };
-        ir::ElemAddr::from(u32::from(addr))
+        ir::ElemAddr::from(usize::from(addr))
     }
 
     /// Returns the [`DataAddr`] for the data segment at `index`.
@@ -456,7 +468,7 @@ impl FuncTranslator {
         let Some(addr) = self.module.instance_layout().data_addr(index) else {
             panic!("missing address for data segment at: {}", index)
         };
-        ir::DataAddr::from(u32::from(addr))
+        ir::DataAddr::from(usize::from(addr))
     }
 
     /// Returns the [`Engine`] for which the function is compiled.
@@ -1828,7 +1840,7 @@ impl FuncTranslator {
         operand: Operand,
         memory: ir::MemoryAddr,
     ) -> Result<ResolvedOperand<u64>, Error> {
-        let memidx: MemoryIdx = u32::from(memory).into();
+        let memidx = Self::memory_index(memory);
         let operand = match self.module.get_type_of_memory(memidx).index_ty() {
             IndexType::I32 => self.resolve_operand::<u32>(operand)?.map(u64::from),
             IndexType::I64 => self.resolve_operand::<u64>(operand)?,
@@ -2683,7 +2695,9 @@ impl FuncTranslator {
     ///
     /// If the [`MemArg`] offset is not 32-bit.
     fn decode_memarg(memarg: MemArg) -> Result<Option<(ir::MemoryAddr, Offset)>, Error> {
-        let memory = ir::MemoryAddr::from(memarg.memory);
+        let memory = usize::try_from(memarg.memory)
+            .map(ir::MemoryAddr::from)
+            .expect("memory index exceeds the host address space");
         let Some(offset) = Offset::new(memarg.offset) else {
             return Ok(None);
         };
@@ -2694,7 +2708,7 @@ impl FuncTranslator {
     fn effective_address(&self, mem: ir::MemoryAddr, ptr: u64, offset: Offset) -> Option<Address> {
         let memory_type = *self
             .module
-            .get_type_of_memory(MemoryIdx::from(u32::from(mem)));
+            .get_type_of_memory(Self::memory_index(mem));
         let Some(address) = ptr.checked_add(u64::from(offset)) else {
             // Case: address overflows any legal memory index.
             return None;

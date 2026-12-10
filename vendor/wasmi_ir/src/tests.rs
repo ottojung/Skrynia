@@ -1,4 +1,4 @@
-use crate::{BlockFuel, BranchOffset, Encode, Encoder, MemoryAddr, OpCode};
+use crate::{BlockFuel, BranchOffset, Encode, Encoder, OpCode};
 
 struct VecEncoder(alloc::vec::Vec<u8>);
 
@@ -25,17 +25,31 @@ impl Encoder for VecEncoder {
 }
 
 #[test]
-fn memory_addr_roundtrips_the_full_u32_index_space() {
-    use crate::Decode;
-    for value in [0, u32::from(u16::MAX), u32::from(u16::MAX) + 1, u32::MAX] {
-        let mut encoder = VecEncoder(alloc::vec::Vec::new());
-        MemoryAddr::from(value).encode(&mut encoder).unwrap();
-        assert_eq!(encoder.0.len(), core::mem::size_of::<u32>());
-        let mut bytes = encoder.0.as_slice();
-        let decoded = MemoryAddr::decode(&mut bytes).unwrap();
-        assert!(bytes.is_empty());
-        assert_eq!(u32::from(decoded), value);
+fn instance_addresses_roundtrip_host_sized_indices() {
+    use crate::{
+        DataAddr, Decode, ElemAddr, FuncAddr, GlobalAddr, MemoryAddr, TableAddr,
+    };
+    let mut values = alloc::vec![0, u32::MAX as usize];
+    if let Some(above_u32) = (u32::MAX as usize).checked_add(1) {
+        values.push(above_u32);
     }
+    values.push(usize::MAX);
+    macro_rules! check {
+        ($($addr:ty),* $(,)?) => {
+            $(
+                for &value in &values {
+                    let mut encoder = VecEncoder(alloc::vec::Vec::new());
+                    <$addr>::from(value).encode(&mut encoder).unwrap();
+                    assert_eq!(encoder.0.len(), core::mem::size_of::<usize>());
+                    let mut bytes = encoder.0.as_slice();
+                    let decoded = <$addr>::decode(&mut bytes).unwrap();
+                    assert!(bytes.is_empty());
+                    assert_eq!(usize::from(decoded), value);
+                }
+            )*
+        };
+    }
+    check!(MemoryAddr, GlobalAddr, TableAddr, FuncAddr, ElemAddr, DataAddr);
 }
 
 #[test]

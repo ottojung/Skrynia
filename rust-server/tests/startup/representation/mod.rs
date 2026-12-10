@@ -3,6 +3,7 @@ mod call;
 mod features;
 mod func;
 mod handles;
+mod instance_layout;
 mod locals;
 mod memories;
 mod type_complexity;

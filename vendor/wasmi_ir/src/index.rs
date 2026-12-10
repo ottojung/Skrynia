@@ -6,7 +6,12 @@ macro_rules! for_each_index {
     ($mac:ident) => {
         $mac! {
             /// A Wasmi function instance address.
-            FuncAddr(pub(crate) u32);
+            ///
+            /// # Note
+            ///
+            /// This is a host-sized offset into an instance's aggregate handle
+            /// buffer, not an index into a Wasm module's `u32` function space.
+            FuncAddr(pub(crate) usize);
             /// A deduplicated Wasmi function type.
             ///
             /// # Note
@@ -16,15 +21,40 @@ macro_rules! for_each_index {
             /// Its engine association is implied by the function body storing it.
             FuncType(pub(crate) usize);
             /// A Wasmi global variable instance address.
-            GlobalAddr(pub(crate) u32);
+            ///
+            /// # Note
+            ///
+            /// This is a host-sized offset into an instance's aggregate handle
+            /// buffer, not an index into a Wasm module's `u32` global space.
+            GlobalAddr(pub(crate) usize);
             /// A Wasmi linear memory instance address.
-            MemoryAddr(pub(crate) u32);
+            ///
+            /// # Note
+            ///
+            /// This is a host-sized offset into an instance's aggregate handle
+            /// buffer, not an index into a Wasm module's `u32` memory space.
+            MemoryAddr(pub(crate) usize);
             /// A Wasmi table instance address.
-            TableAddr(pub(crate) u32);
+            ///
+            /// # Note
+            ///
+            /// This is a host-sized offset into an instance's aggregate handle
+            /// buffer, not an index into a Wasm module's `u32` table space.
+            TableAddr(pub(crate) usize);
             /// A Wasmi data segment instance address.
-            DataAddr(pub(crate) u32);
+            ///
+            /// # Note
+            ///
+            /// This is a host-sized offset into an instance's aggregate handle
+            /// buffer, not an index into a Wasm module's `u32` data space.
+            DataAddr(pub(crate) usize);
             /// A Wasmi element segment instance address.
-            ElemAddr(pub(crate) u32);
+            ///
+            /// # Note
+            ///
+            /// This is a host-sized offset into an instance's aggregate handle
+            /// buffer, not an index into a Wasm module's `u32` element space.
+            ElemAddr(pub(crate) usize);
         }
     };
 }
