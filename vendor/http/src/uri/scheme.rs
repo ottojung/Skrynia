@@ -189,10 +189,6 @@ impl<T> Scheme2<T> {
     }
 }
 
-// Require the scheme to not be too long in order to enable further
-// optimizations later.
-const MAX_SCHEME_LEN: usize = 64;
-
 // scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )
 //
 // SCHEME_CHARS is a table of valid characters in the scheme part of a URI.  An
@@ -239,10 +235,6 @@ impl Scheme2<usize> {
             b"http" => Ok(Protocol::Http.into()),
             b"https" => Ok(Protocol::Https.into()),
             _ => {
-                if s.len() > MAX_SCHEME_LEN {
-                    return Err(ErrorKind::SchemeTooLong.into());
-                }
-
                 // check that each byte in s is a SCHEME_CHARS which implies
                 // that it is a valid single byte UTF-8 code point.
                 for &b in s {
@@ -293,10 +285,6 @@ impl Scheme2<usize> {
                         // Not a scheme
                         if &s[i + 1..i + 3] != b"//" {
                             break;
-                        }
-
-                        if i > MAX_SCHEME_LEN {
-                            return Err(ErrorKind::SchemeTooLong.into());
                         }
 
                         // Return scheme

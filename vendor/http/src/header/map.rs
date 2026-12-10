@@ -50,8 +50,8 @@ pub use self::into_header_name::IntoHeaderName;
 ///
 /// # Limitations
 ///
-/// A `HeaderMap` can store at most 32,768 entries \(header name/value pairs\).
-/// Attempting to exceed this limit will result in a panic.
+/// `HeaderMap` indexes entries with the host `usize`. Its size is bounded by
+/// addressable allocation rather than a selected entry count.
 ///
 /// [`HeaderName`]: struct.HeaderName.html
 /// [`HeaderMap`]: struct.HeaderMap.html
@@ -739,8 +739,6 @@ impl<T> HeaderMap<T> {
     /// # map.try_insert(HOST, "bar".parse().unwrap()).unwrap();
     /// ```
     pub fn try_reserve(&mut self, additional: usize) -> Result<(), MaxSizeReached> {
-        // TODO: This can't overflow if done properly... since the max # of
-        // elements is u16::MAX.
         let cap = self
             .entries
             .len()

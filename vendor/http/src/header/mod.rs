@@ -23,8 +23,8 @@
 //!
 //! ## Limitations
 //!
-//! `HeaderName` has a max length of 32,768 for header names. Attempting to
-//! parse longer names will result in a panic.
+//! `HeaderName` lengths are bounded only by the addressable allocation of
+//! the host, not by a selected maximum.
 //!
 //! # `HeaderMap`
 //!
@@ -133,10 +133,3 @@ pub use self::name::{
     X_FRAME_OPTIONS,
     X_XSS_PROTECTION,
 };
-
-/// Maximum length of a header name
-///
-/// Generally, 64kb for a header name is WAY too much than would ever be needed
-/// in practice. Restricting it to this size enables using `u16` values to
-/// represent offsets when dealing with header names.
-const MAX_HEADER_NAME_LEN: usize = (1 << 16) - 1;
