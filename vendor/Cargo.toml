@@ -1,11 +1,12 @@
 # Independent test workspace. It cannot change the production dependency lock.
 [workspace]
 resolver = "2"
-members = ["wasmi", "wasmi_core", "wasmi_ir", "wasmparser", "http", "url"]
+members = ["wasmi", "wasmi_collections", "wasmi_core", "wasmi_ir", "wasmparser", "http", "url"]
 exclude = ["hyper"]
 
 [patch.crates-io]
 wasmi = { path = "wasmi" }
+wasmi_collections = { path = "wasmi_collections" }
 wasmi_core = { path = "wasmi_core" }
 wasmi_ir = { path = "wasmi_ir" }
 wasmparser = { path = "wasmparser" }

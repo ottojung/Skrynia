@@ -9,6 +9,7 @@ panic = "abort"
 hyper = { path = "vendor/hyper" }
 http = { path = "vendor/http" }
 wasmi = { path = "vendor/wasmi" }
+wasmi_collections = { path = "vendor/wasmi_collections" }
 wasmparser = { path = "vendor/wasmparser" }
 wasmi_core = { path = "vendor/wasmi_core" }
 wasmi_ir = { path = "vendor/wasmi_ir" }

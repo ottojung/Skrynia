@@ -103,12 +103,11 @@ impl Display for LinkerError {
 
 /// Wasm import keys.
 #[derive(Copy, Clone, PartialOrd, Ord, PartialEq, Eq)]
-#[repr(transparent)]
 struct ImportKey {
-    /// Merged module and name symbols.
-    ///
-    /// Merging allows for a faster `Ord` implementation.
-    module_and_name: u64,
+    /// The module [`Symbol`].
+    module: Symbol,
+    /// The name [`Symbol`].
+    name: Symbol,
 }
 
 impl Debug for ImportKey {
@@ -124,20 +123,19 @@ impl ImportKey {
     /// Creates a new [`ImportKey`] from the given `module` and `name` symbols.
     #[inline]
     pub fn new(module: Symbol, name: Symbol) -> Self {
-        let module_and_name = (u64::from(module.into_u32()) << 32) | u64::from(name.into_u32());
-        Self { module_and_name }
+        Self { module, name }
     }
 
     /// Returns the `module` [`Symbol`] of the [`ImportKey`].
     #[inline]
     pub fn module(&self) -> Symbol {
-        Symbol::from_u32((self.module_and_name >> 32) as u32)
+        self.module
     }
 
     /// Returns the `name` [`Symbol`] of the [`ImportKey`].
     #[inline]
     pub fn name(&self) -> Symbol {
-        Symbol::from_u32(self.module_and_name as u32)
+        self.name
     }
 }
 
