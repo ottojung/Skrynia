@@ -14,6 +14,7 @@ The original crate archive checksums are:
 | wasmi_core | 2.0.5 | `dff91fd40890cd8320b85e33c8fcb0568da7c50faef718d193aa4415c68e4e91` |
 | wasmparser | 0.228.0 | `4abf1132c1fdf747d56bbc1bb52152400c70f336870f968b85e89ea422198ae3` |
 | hyper | 1.12.0 | `2c3e324da4c95177d6291d4c8730197c0d1822f8a9766814a4a44fa5ab797c9c` |
+| http | 1.5.0 | `918d3568bebf352712bc2ef3d46a8bcf1a75b373be6539de198e9105cbbf9ce0` |
 
 These are the checksums of the unmodified published archives, not of the
 local patched directories. The licenses shipped with the archives are
@@ -23,6 +24,9 @@ published source revisions:
 - wasmi and wasmi_core: wasmi-labs/wasmi, `b3e24c1ceb635df8248406784ff6970a550b8013`.
 - wasmparser: bytecodealliance/wasm-tools, `e66235859a6ec0502bf6f9dcc358953eda4cafcc`.
 - Hyper: hyperium/hyper, `7f67699ce32d717081deb7018b4da7d679277ac0`.
+- http: hyperium/http; archive VCS metadata reports
+  `e559023f67e3fad6ecc3ee91307be178e0f13626` with a dirty flag. The verified
+  registry archive, not that Git tree, is the source baseline.
 
 ## Current source deltas
 
@@ -43,6 +47,9 @@ Paths below are relative to each crate's src directory.
   inserts into HeaderMap fallibly; `proto/h1/io.rs` removes the default
   read-buffer budget; `proto/h1/decode.rs` removes discretionary trailer
   defaults and the cumulative budget for discarded chunk extensions.
+- **http:** `header/map.rs` replaces the selected 32,768-slot ceiling with
+  host-sized indexes and checked, fallible allocation. Existing names do
+  not need a new distinct slot. Map tests exercise growth and duplicates.
 
 On a dependency change, compare the actual source delta to its pinned
 archive, review its implicit defaults against the resource-policy intent,
