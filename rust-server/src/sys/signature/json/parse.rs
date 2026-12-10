@@ -1,43 +1,49 @@
 use crate::Signature;
+use serde_json::value::RawValue;
 use std::collections::BTreeMap;
 
-fn letter(name: &str) -> Result<char, String> {
-    match name {
-        "i32" => Ok('i'),
-        "i64" => Ok('l'),
-        _ => Err(format!("invalid integer type: {name:?}")),
-    }
+type Fields<'a> = BTreeMap<String, &'a RawValue>;
+
+fn field<'a>(fields: &Fields<'a>, key: &str) -> Result<&'a str, String> {
+    fields
+        .get(key)
+        .map(|value| value.get())
+        .ok_or_else(|| format!("missing field: {key}"))
 }
 
-fn notation(value: &serde_json::Value) -> Result<String, String> {
-    let list = value.as_array().ok_or("signature types must be an array")?;
+fn notation(raw: &str) -> Result<String, String> {
+    let list: Vec<String> = serde_json::from_str(raw).map_err(|e| e.to_string())?;
     list.iter()
-        .map(|v| {
-            let name = v
-                .as_str()
-                .ok_or_else(|| "type must be a string".to_string())?;
-            letter(name)
+        .map(|name| match name.as_str() {
+            "i32" => Ok('i'),
+            "i64" => Ok('l'),
+            _ => Err(format!("invalid integer type: {name:?}")),
         })
         .collect()
 }
 
-pub fn from_discovery(value: &serde_json::Value) -> Result<BTreeMap<String, Signature>, String> {
-    parse(&value["functions"])
+pub fn from_discovery(bytes: &[u8]) -> Result<BTreeMap<String, Signature>, String> {
+    parse(bytes, "functions")
 }
 
-pub fn from_version(value: &serde_json::Value) -> Result<BTreeMap<String, Signature>, String> {
-    parse(&value["syscalls"])
+pub fn from_version(bytes: &[u8]) -> Result<BTreeMap<String, Signature>, String> {
+    parse(bytes, "syscalls")
 }
 
-fn parse(value: &serde_json::Value) -> Result<BTreeMap<String, Signature>, String> {
-    let list = value.as_array().ok_or("syscalls must be an array")?;
+fn parse(bytes: &[u8], key: &str) -> Result<BTreeMap<String, Signature>, String> {
+    // Parse only the required fields. RawValue checks and skips JSON values
+    // iteratively instead of constructing a recursively nested value tree.
+    let envelope: Fields = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    let list: Vec<Fields> =
+        serde_json::from_str(field(&envelope, key)?).map_err(|e| e.to_string())?;
     let mut result = BTreeMap::new();
     for item in list {
-        let name = item["name"].as_str().ok_or("missing syscall name")?;
-        let params = notation(&item["params"])?;
-        let results = notation(&item["results"])?;
+        let name: String =
+            serde_json::from_str(field(&item, "name")?).map_err(|e| e.to_string())?;
+        let params = notation(field(&item, "params")?)?;
+        let results = notation(field(&item, "results")?)?;
         let signature = Signature::new(&params, &results)?;
-        if result.insert(name.into(), signature).is_some() {
+        if result.insert(name.clone(), signature).is_some() {
             return Err(format!("duplicate syscall: {name}"));
         }
     }

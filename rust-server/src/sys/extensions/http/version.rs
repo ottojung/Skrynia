@@ -23,8 +23,8 @@ pub(super) fn cross_check(
     if response.status() != reqwest::StatusCode::OK {
         return Err(format!("version status: {}", response.status()));
     }
-    let value = super::discover::read(&mut response)?;
-    let advertised = crate::sys::signature::from_version(&value)?;
+    let bytes = super::discover::read(&mut response)?;
+    let advertised = crate::sys::signature::from_version(&bytes)?;
     if &advertised != discovered {
         return Err("version/discovery signature mismatch".into());
     }

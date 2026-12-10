@@ -9,11 +9,11 @@ pub(super) fn signatures(
     url.path_segments_mut()
         .map_err(|_| "invalid base URL")?
         .push("syscalls_list");
-    let value = get(client, url)?;
-    crate::sys::signature::from_discovery(&value)
+    let bytes = get(client, url)?;
+    crate::sys::signature::from_discovery(&bytes)
 }
 
-fn get(client: &reqwest::blocking::Client, url: reqwest::Url) -> Result<serde_json::Value, String> {
+fn get(client: &reqwest::blocking::Client, url: reqwest::Url) -> Result<Vec<u8>, String> {
     let mut response = client
         .get(url)
         .header("Accept", "application/json")
@@ -25,10 +25,10 @@ fn get(client: &reqwest::blocking::Client, url: reqwest::Url) -> Result<serde_js
     read(&mut response)
 }
 
-pub(super) fn read(response: &mut impl Read) -> Result<serde_json::Value, String> {
+pub(super) fn read(response: &mut impl Read) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
     response
         .read_to_end(&mut bytes)
         .map_err(|e| e.to_string())?;
-    serde_json::from_slice(&bytes).map_err(|e| e.to_string())
+    Ok(bytes)
 }
