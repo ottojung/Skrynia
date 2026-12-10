@@ -1,4 +1,4 @@
-use super::rig::call;
+use super::call::call;
 
 const NOOP: &str = "(func $cb (global.set $g(i64.const 1)))";
 

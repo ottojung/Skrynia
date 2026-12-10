@@ -24,11 +24,6 @@ when present, must advertise the same descriptors under `"syscalls"` alongside
 `version` and `commit`; a mismatch is rejected before any module is
 instantiated. The kernel's `POST /version` serves its descriptors under the
 same `"syscalls"` key.
-Additional JSON metadata is ignored after checking its JSON syntax; it is
-not recursively decoded into a value tree or subject to a nesting budget.
-Only the required descriptor fields are decoded as typed values. The
-existing last-value semantics of repeated JSON object keys are unchanged;
-duplicate syscall names in the descriptor array are still rejected.
 
 ## Deterministic wire encoding
 

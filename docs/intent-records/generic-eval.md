@@ -30,5 +30,5 @@ the native kernel contract.
 
 Sequential evaluations must not permanently accumulate instances in a
 long-lived store. The current implementation uses separate child stores
-and a heap continuation driver; the requirement concerns observable
+and typed host trampolines; the requirement concerns observable
 machine semantics, not a particular engine architecture.

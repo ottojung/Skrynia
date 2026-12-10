@@ -1,7 +1,7 @@
 pub fn compile(
-    c: &mut wasmi::Caller<'_, crate::boot::vm::state::Vm>,
+    c: &mut wasmtime::Caller<'_, crate::boot::vm::state::Vm>,
     code: &[u8],
-) -> Result<wasmi::Module, i32> {
+) -> Result<wasmtime::Module, i32> {
     let engine = c.data().engine.clone();
     let cache = c.data().cache.clone();
     cache

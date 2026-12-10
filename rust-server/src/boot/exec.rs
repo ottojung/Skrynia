@@ -1,4 +1,4 @@
-use wasmi::{Engine, Instance, Module, Store};
+use wasmtime::{Engine, Instance, Module, Store};
 
 pub struct Request {
     pub store: Store<()>,

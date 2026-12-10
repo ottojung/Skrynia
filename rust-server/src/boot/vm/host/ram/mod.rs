@@ -1,11 +1,11 @@
 mod cas;
 
-pub fn add(linker: &mut wasmi::Linker<crate::boot::vm::state::Vm>) -> Result<(), String> {
+pub fn add(linker: &mut wasmtime::Linker<crate::boot::vm::state::Vm>) -> Result<(), String> {
     linker
         .func_wrap(
             "skrynia_v3_1",
             "open_ram",
-            |mut c: wasmi::Caller<'_, crate::boot::vm::state::Vm>| -> i32 {
+            |mut c: wasmtime::Caller<'_, crate::boot::vm::state::Vm>| -> i32 {
                 let fs = c.data().fs.clone();
                 match fs.open_ram(&mut c.data_mut().fds) {
                     Ok(fd) => fd.0,

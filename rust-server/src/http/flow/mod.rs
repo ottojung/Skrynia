@@ -1,13 +1,10 @@
 use super::output::Chunk;
 use std::io;
-use tokio::{
-    sync::{mpsc, oneshot},
-    task::JoinHandle,
-};
+use tokio::{sync::mpsc, task::JoinHandle};
 
 pub async fn supervise(
     mut pump: JoinHandle<io::Result<()>>,
-    mut worker: oneshot::Receiver<Result<(), i32>>,
+    mut worker: JoinHandle<Result<(), i32>>,
     terminal: mpsc::OwnedPermit<Chunk>,
 ) {
     let fail = |code: i32| io::Error::other(format!("VM error {code}"));

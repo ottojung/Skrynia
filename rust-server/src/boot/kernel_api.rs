@@ -1,6 +1,6 @@
 use super::{Kernel, Request, exec, vm};
 use std::sync::Arc;
-use wasmi::{Engine, Module};
+use wasmtime::{Engine, Module};
 
 impl Kernel {
     pub fn version(&self) -> &serde_json::Value {

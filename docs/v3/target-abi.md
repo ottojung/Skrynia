@@ -177,93 +177,24 @@ import types and entrypoints return -3. `arg0`/`arg1` are reserved when a
 function is supplied; they are not injected into its arguments. No owner
 decision assigns them further semantics. Results reach callers through shared
 RAM or the supplied function, not through the eval result.
-Each child uses a fresh store whose host data owns no borrow of the parent.
-The originating function executes in its own context, and sequential
-evaluations do not accumulate instances. Wasm calls that enter `eval` or a
-supplied function suspend through Wasmi's resumable-call API; a heap
-continuation driver holds the suspended calls and child stores, so native
-stack depth does not grow with eval nesting.
+Each child uses a fresh store borrowing the suspended parent through a typed
+scalar trampoline. The originating function executes in its own context;
+sequential evaluations do not accumulate instances.
 
-Compilation and execution have no kernel-imposed resource, security or
-admission policy. Do not impose module-size, CPU, memory, wall-clock, stack,
-eval-depth, fuel or other discretionary limits. Actual host/hardware and ABI
-representation limits and existing upstream defaults are acceptable; do not
-add code to bypass them. Memory safety, validation and correct failure semantics remain. See the authoritative userland-resource-metering intent record.
+Compilation and execution use ordinary upstream engine limits and defaults.
+The kernel does not add resource or security policy or circumvent existing
+limits. Validation, checked arithmetic, memory safety and defined error
+semantics remain required. See the userland-resource-metering intent record.
 
-**Current engine representation.** The kernel executes on Wasmi 2.0.5 with
-`memory64`, SIMD, validation and portable dispatch enabled. Wasmi keeps the
-value stack and call frames on the heap: the value stack grows with
-`try_reserve` and traps on allocation failure, while the frame vector uses
-ordinary allocation. Wasmi's stack limits default to 1000 frames and a 1 MB
-value stack; both are engine policy, so the kernel sets them to the
-representational maximum. It installs no fuel meter, call hook or resource
-limiter. Wasm recursion and nested eval therefore do not consume native stack
-proportionally to their depth.
-Instantiation is split from start execution: the instance is created first,
-then its start function runs through the same resumable driver as any other
-call. A start function can therefore suspend at a host boundary and resume,
-including calling back into the parent instance.
-The engine's own representations bound module shapes. Wasmi addresses
-function stack slots with host `usize` cell indices and lengths. A `v128`
-occupies two cells, so a SIMD operand's cell span can exceed its Wasm binary
-value count. Function-type parameter and result counts are the Wasm binary
-`u32` counts, represented independently, and the function-type heap buffer is
-`usize`-indexed; the combined buffer must fit the host allocation.
-The translator's frame layout, branch parameters, call and return spans,
-and compiled-function entries use `usize` cell offsets. Function locals
-use the Wasm `u32` local index space. Encoded branch displacements use
-host `isize` pointer differences, without a separate compiled byte-count
-ceiling. Compiled-function and deduplicated function-type identifiers are
-engine-global host `usize` values, distinct from the module's `u32`
-indices. Function storage grows in power-of-two buckets with checked
-geometry and fallible allocation. Core validation has no expanded
-import/export type-complexity counter; that metadata belongs to the
-unsupported component model.
-
-The engine instance-handle layout concatenates independent module index
-spaces, so its aggregate offsets and the IR address operands that carry them
-are host `usize` values, while each module index space and its lookup index
-remain `u32`. Store-local reference handles and their raw `funcref`/`externref`
-payloads use the host `usize` representation, so the null sentinel and the
-full arena key survive table, element, global and executor cell roundtrips.
-Store and engine identities are host-sized counters that fail on exhaustion
-instead of wrapping and aliasing an earlier identity. These are
-representation choices, not additional limits required by the native machine
-ABI or physical hardware. Wasm module index spaces and section lengths
-themselves are `u32`.
-The WebAssembly table-size count is bounded by the unsigned value of its
-address type (2^32 - 1 or 2^64 - 1 elements), not by the byte capacity of
-linear memory. This is a machine semantic, not discretionary resource
-policy: see the core specification's
-[table type validation](https://webassembly.github.io/spec/core/valid/types.html#valid-tabletype)
-and [table growth](https://webassembly.github.io/spec/core/exec/modules.html#grow-table).
-Wasmi implements neither threads nor exception handling.
-
-The HTTP/1 connection builder disables the header-read timer. Byte buffers
-are bounded only by the Rust allocation representation, not a selected wire
-budget. Header parser slots grow with the fields the message actually
-carries, and insertion into the HeaderMap is fallible: repeated names share a
-map entry while keeping every duplicate value. The vendored http
-HeaderMap indexes entries and hashes with the host `usize` and grows by
-checked, fallible allocation. Exhausting its addressable allocation
-becomes a parse error, and no distinct-name count is selected by the
-kernel. Chunked trailers have no separate default count or byte budget
-beyond the same representation. Chunk extensions are ignored without a
-cumulative byte budget; malformed framing remains an error.
-The pinned dependencies are Hyper 1.12.0, http 1.5.0 and httparse 1.10.1;
-the vendored Hyper and http carry the dynamic-slot, fallible-insertion
-and host-representation patches. The same patched parser serves the
-outbound reqwest client, so response headers and trailers are not capped by
-Hyper's former defaults. URI path/query offsets, header-name storage and
-scheme storage use the host `usize` and `Bytes` representations; Hyper's
-former URI-length and 64 KiB header-name checks are removed, so a parsed
-request target reaches routing unchanged. The reqwest `url` dependency
-likewise stores serialization offsets as host `usize`; its IPv4 address and
-port protocol fields are unchanged. None of these are limits of the
-native machine ABI. A dependency
-gap must not be used to justify an additional discretionary policy. See
-[dependency patches](dependency-patches.md) for pinned upstream provenance
-and the current source deltas.
+The implementation uses upstream Wasmtime 27 with memory64 enabled for the
+ABI. The default WebAssembly stack guard, validator limits and host stack
+remain. Nested evaluation uses native calls; exhaustion of the host stack
+can terminate the process, rather than guarantee successful evaluation or
+a recoverable Wasm trap. No additional stack machinery or policy is provided.
+HTTP uses the upstream Axum/Hyper parser and Tokio executor defaults; outbound
+FFI uses reqwest defaults (with redirects, retries and proxy disabled to
+preserve call semantics). JSON discovery is subject to its parser's defaults.
+These are implementation constraints, not fixed ABI limits.
 
 ## 5. Removed inventory
 

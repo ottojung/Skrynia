@@ -10,7 +10,7 @@ pub mod vm;
 pub use exec::Request;
 use std::path::Path;
 use std::sync::Arc;
-use wasmi::{Engine, Module};
+use wasmtime::{Engine, Module};
 
 pub struct Kernel {
     engine: Engine,
@@ -18,7 +18,7 @@ pub struct Kernel {
     ram: Arc<crate::ram::Ram>,
     fs: Arc<crate::fs::Fs>,
     cache: Arc<vm::state::Cache>,
-    linker: wasmi::Linker<vm::state::Vm>,
+    pre: wasmtime::InstancePre<vm::state::Vm>,
     version: serde_json::Value,
 }
 

@@ -39,11 +39,10 @@ an error, not fabricated EOF. Neither an uncertain effect nor partial output
 is retried by the kernel. Application-level failures are userland response
 bytes, not kernel routing decisions.
 
-The kernel does not impose request size, input inactivity, request or response
-deadlines, or a concurrent-invocation rejection policy. Native invocation
-and transport expose the streams to the root, subject only to actual host,
-protocol, dependency defaults and representation constraints. Backpressure must not become an
-artificial rejection or truncation policy. A genuine transport error is not EOF.
+The kernel does not add request size, inactivity, deadline or concurrent-
+invocation policy. The ordinary upstream HTTP transport and executor defaults
+apply. Backpressure must not fabricate EOF or truncate successful output.
+A genuine transport error is not EOF.
 
 ## Memory and execution boundary
 
@@ -64,7 +63,7 @@ An evaluated module receives at most one explicitly supplied function; it
 has no implicit descriptors, kernel functions, filesystem scope, memories
 or tables. The function executes in its originating context. A child instance
 is destroyed after evaluation. The kernel guarantees neither termination nor
-bounded resource consumption beyond the execution engine’s existing limits. Compilation,
+bounded resource consumption. Compilation,
 execution and all other resource/security policy belong to software; the
 kernel does not add artificial limits or circumvent existing dependency defaults.
 See the [intent record](intent-records/userland-resource-metering.md).

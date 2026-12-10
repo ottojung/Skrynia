@@ -1,7 +1,6 @@
 FROM docker.io/library/rust:1.93-bookworm AS build
 WORKDIR /work
 COPY Cargo.toml Cargo.lock ./
-COPY vendor/ vendor/
 COPY rust-server/Cargo.toml rust-server/Cargo.toml
 COPY rust-server/src/ rust-server/src/
 RUN cargo build --locked --release -p libskrynia

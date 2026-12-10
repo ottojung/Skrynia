@@ -1,10 +1,7 @@
 use std::io::Read;
 
 pub(super) fn client() -> Result<reqwest::blocking::Client, String> {
-    let builder = reqwest::blocking::Client::builder().timeout(None);
-    #[cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux"))]
-    let builder = builder.tcp_user_timeout(None);
-    builder
+    reqwest::blocking::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
         .no_proxy()
@@ -16,8 +13,8 @@ pub(super) fn call(
     client: &reqwest::blocking::Client,
     url: &reqwest::Url,
     signature: &crate::Signature,
-    args: &[wasmi::Val],
-) -> Result<Vec<wasmi::Val>, String> {
+    args: &[wasmtime::Val],
+) -> Result<Vec<wasmtime::Val>, String> {
     let body = crate::sys::signature::encode(signature, args)?;
     let response = client
         .post(url.clone())

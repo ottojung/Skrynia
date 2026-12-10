@@ -1,5 +1,4 @@
 mod malformed;
-mod metadata;
 mod mismatch;
 mod names;
 

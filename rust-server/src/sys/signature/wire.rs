@@ -5,7 +5,7 @@ pub use decode::decode;
 pub use length::{COUNT_EXTENDED, VERSION, frame_len};
 
 use super::Signature;
-use wasmi::Val;
+use wasmtime::Val;
 
 pub fn encode(signature: &Signature, args: &[Val]) -> Result<Vec<u8>, String> {
     if args.len() != signature.params().len() {
@@ -50,7 +50,7 @@ pub fn fill(signature: &Signature, values: &[Val], results: &mut [Val]) -> Resul
         if !valid {
             return Err("native result type mismatch".into());
         }
-        *slot = value.clone();
+        *slot = *value;
     }
     Ok(())
 }

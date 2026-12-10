@@ -7,8 +7,8 @@ use std::sync::{
 
 #[test]
 fn distinct_keys_compile_independently() {
-    let eng = wasmi::Engine::default();
-    let module = wasmi::Module::new(&eng, wat::parse_str("(module)").unwrap()).unwrap();
+    let eng = wasmtime::Engine::default();
+    let module = wasmtime::Module::new(&eng, &wat::parse_str("(module)").unwrap()).unwrap();
     let cache = Arc::new(Cache::new());
     let ca = Arc::new(AtomicUsize::new(0));
     let cb = Arc::new(AtomicUsize::new(0));

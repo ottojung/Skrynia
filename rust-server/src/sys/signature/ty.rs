@@ -2,20 +2,20 @@ pub fn valid(types: &str) -> bool {
     types.bytes().all(|b| b == b'i' || b == b'l')
 }
 
-pub fn values(types: &str) -> impl ExactSizeIterator<Item = wasmi::ValType> + '_ {
+pub fn values(types: &str) -> impl Iterator<Item = wasmtime::ValType> + '_ {
     types.bytes().map(|b| {
         if b == b'i' {
-            wasmi::ValType::I32
+            wasmtime::ValType::I32
         } else {
-            wasmi::ValType::I64
+            wasmtime::ValType::I64
         }
     })
 }
 
-pub fn letter(ty: wasmi::ValType) -> char {
+pub fn letter(ty: wasmtime::ValType) -> char {
     match ty {
-        wasmi::ValType::I32 => 'i',
-        wasmi::ValType::I64 => 'l',
+        wasmtime::ValType::I32 => 'i',
+        wasmtime::ValType::I64 => 'l',
         _ => '?',
     }
 }

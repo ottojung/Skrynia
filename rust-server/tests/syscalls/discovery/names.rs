@@ -1,5 +1,5 @@
 #[test]
-fn accepts_url_representable_names_and_unbounded_discovery() {
+fn accepts_url_representable_names_and_multiple_discovery_entries() {
     let long = "x".repeat(129);
     let mut functions: Vec<String> = (0..257)
         .map(|i| format!(r#"{{"name":"f{i}","params":[],"results":[]}}"#))

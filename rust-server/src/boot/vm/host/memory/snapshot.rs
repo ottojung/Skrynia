@@ -1,4 +1,4 @@
-use wasmi::Caller;
+use wasmtime::Caller;
 
 pub fn read(
     c: &mut Caller<'_, crate::boot::vm::state::Vm>,

@@ -1,5 +1,5 @@
 use libskrynia::{EquivalentCall, Syscalls};
-use wasmi::Val;
+use wasmtime::Val;
 
 #[test]
 fn equivalent_failure_and_bad_result_types_trap() {

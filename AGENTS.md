@@ -18,9 +18,8 @@ The implementation must fit in a maintainer's head. Prefer small explicit module
 - Every Rust source (including lint/test code) must have at most 50 nonblank, noncomment code lines. Every directory under Rust source/lint/test trees may have at most 10 direct entries, files and directories combined. Local Rust imports must stay within sibling modules. Apply unmodified default `rustfmt`, and enforce the rules mechanically with Ivanka's source linter, `cargo fmt --all -- --check`, and strict Clippy checks.
 - Test changes against isolated temporary data. Never modify deployed data as part of development or CI. Use reversible releases and explicit operational review.
 - Keep dependencies minimal. Prefer standard-library facilities. Retain upstream
-  layout for pinned third-party source under vendor/, keep patches minimal, and
-  record their provenance and current scope in docs/v3/dependency-patches.md.
-  Do not move first-party code into vendor/.
+  upstream dependencies without local patches unless a genuine correctness
+  defect requires a narrowly scoped, documented fix.
 - Before committing, run the test suite and ensure it passes.
 
 ## Kernel Policy Boundary

@@ -47,6 +47,4 @@ pub fn wat_data(offset: usize, bytes: &[u8]) -> String {
     s
 }
 
-mod invoke;
 mod large;
-pub use invoke::call;

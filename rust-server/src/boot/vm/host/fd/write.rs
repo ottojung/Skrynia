@@ -1,7 +1,7 @@
 type Vm = crate::boot::vm::state::Vm;
-type Caller<'a> = wasmi::Caller<'a, Vm>;
+type Caller<'a> = wasmtime::Caller<'a, Vm>;
 
-pub fn add(linker: &mut wasmi::Linker<Vm>) -> Result<(), String> {
+pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
     linker
         .func_wrap(
             "skrynia_v3_1",

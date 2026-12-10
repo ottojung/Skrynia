@@ -7,8 +7,8 @@ use std::sync::{
 
 #[test]
 fn same_key_compiles_once() {
-    let eng = wasmi::Engine::default();
-    let module = wasmi::Module::new(&eng, wat::parse_str("(module)").unwrap()).unwrap();
+    let eng = wasmtime::Engine::default();
+    let module = wasmtime::Module::new(&eng, &wat::parse_str("(module)").unwrap()).unwrap();
     let cache = Arc::new(Cache::new());
     let calls = Arc::new(AtomicUsize::new(0));
     let (tx, rx) = mpsc::channel::<()>();

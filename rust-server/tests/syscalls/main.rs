@@ -1,6 +1,7 @@
 mod discovery;
 mod optimized;
 mod provider;
+mod provider_serve;
 mod remote;
 mod typed;
 mod version;

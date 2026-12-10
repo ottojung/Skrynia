@@ -3,7 +3,7 @@ mod link;
 
 use crate::Signature;
 use std::sync::Arc;
-use wasmi::Val;
+use wasmtime::Val;
 
 pub(super) type Native = Arc<dyn Fn(&[Val]) -> Result<Vec<Val>, String> + Send + Sync>;
 

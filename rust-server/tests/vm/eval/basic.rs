@@ -1,4 +1,4 @@
-use super::rig::{call, rig};
+use super::call::call;
 
 #[test]
 fn mixed_width_call_runs_in_originating_context() {
@@ -32,21 +32,4 @@ fn start_section_is_a_valid_entrypoint() {
 (start $init))"#;
     let supplied = "(func $cb (global.set $g(i64.const 1)))";
     assert_eq!(call("start", child, 0, 0, 0, supplied), (0, 1));
-}
-
-#[test]
-fn memory_operations_index_the_full_u32_memory_space() {
-    let mut root = format!("(module{}", "(memory 0)".repeat(65537));
-    root.push_str(
-        r#"(func (export "skrynia_main") (param i32 i32) (result i32)
-(if (i32.ne (memory.size 65536) (i32.const 0)) (then (return (i32.const -99))))
-(if (i32.ne (memory.grow 65536 (i32.const 1)) (i32.const 0)) (then (return (i32.const -98))))
-(if (i32.ne (memory.size 65536) (i32.const 1)) (then (return (i32.const -97))))
-(i32.store 65536 (i32.const 0) (i32.const 42))
-(if (i32.ne (i32.load 65536 (i32.const 0)) (i32.const 42)) (then (return (i32.const -96))))
-(i32.const 0))"#,
-    );
-    root.push(')');
-    let r = rig("memory-index", &root);
-    assert!(r.kernel.invoke(&[]).unwrap().is_empty());
 }

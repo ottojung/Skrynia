@@ -1,8 +1,4 @@
-mod connection;
 mod shutdown;
-#[cfg(test)]
-mod tests;
-mod transport;
 /// Run the HTTP reference implementation.
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     launch(|| Ok(super::extensions::Syscalls::from_env()?))
@@ -33,11 +29,11 @@ async fn serve(syscalls: super::extensions::Syscalls) -> Result<(), Box<dyn std:
     let addr = std::env::var("SKRYNIA_BIND").unwrap_or_else(|_| "127.0.0.1:8080".into());
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     let workers = tokio_util::task::TaskTracker::new();
-    let result = transport::serve(
+    let result = axum::serve(
         listener,
         crate::http::router_with_tracker(kernel, workers.clone()),
-        shutdown::shutdown(),
     )
+    .with_graceful_shutdown(shutdown::shutdown())
     .await;
     workers.close();
     workers.wait().await;

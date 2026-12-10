@@ -4,7 +4,7 @@ mod shape;
 mod signatures;
 mod syscall;
 
-pub fn check(module: &wasmi::Module) -> Result<(), String> {
+pub fn check(module: &wasmtime::Module) -> Result<(), String> {
     exports::check(module)?;
     imports::check(module)?;
     Ok(())
@@ -12,7 +12,7 @@ pub fn check(module: &wasmi::Module) -> Result<(), String> {
 
 /// Typed custom imports are matched against discovered signatures before use.
 pub fn check_syscalls(
-    module: &wasmi::Module,
+    module: &wasmtime::Module,
     signatures: &std::collections::BTreeMap<String, crate::Signature>,
 ) -> Result<(), String> {
     syscall::check(module, signatures)

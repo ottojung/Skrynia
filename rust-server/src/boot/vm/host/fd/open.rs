@@ -12,8 +12,8 @@ fn check_mode(path: &[u8], m: crate::fs::disk::DiskMode) -> Result<Option<crate:
     super::super::fs_root::resolve(path)
 }
 #[rustfmt::skip]
-pub fn add(linker: &mut wasmi::Linker<Vm>) -> Result<(), String> {
-    linker.func_wrap("skrynia_v3_1", "open_disk", |mut c: wasmi::Caller<'_, Vm>, ptr: u64, len: u64, m: u32| -> i32 {
+pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
+    linker.func_wrap("skrynia_v3_1", "open_disk", |mut c: wasmtime::Caller<'_, Vm>, ptr: u64, len: u64, m: u32| -> i32 {
         if m & !31 != 0 { return crate::boot::vm::host::memory::E_INVAL; }
         let path = match crate::boot::vm::host::memory::read(&mut c, ptr, len) { Ok(x) => x, Err(e) => return e };
         let dm = mode(m);

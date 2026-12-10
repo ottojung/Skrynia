@@ -1,5 +1,5 @@
 mod basic;
-mod deep;
+mod call;
 mod entry;
 mod imports;
 mod nested;

@@ -20,7 +20,6 @@ fn small_frames_keep_the_single_byte_count() {
         version: Some(version),
         reply: vec![1, 1, 0x32, 7, 0, 0, 0],
         request: Some(request),
-        ..Default::default()
     };
     let provider = start(discovery, 3);
     let import = format!(

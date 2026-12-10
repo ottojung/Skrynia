@@ -1,4 +1,3 @@
-mod host;
 mod malformed;
 mod native;
 mod small;

@@ -1,11 +1,11 @@
 use libskrynia::{EquivalentCall, Syscalls};
-use wasmi::Val;
+use wasmtime::Val;
 
 pub(super) fn mix() -> EquivalentCall {
     EquivalentCall::new("mix", "ili", "li", |args| {
-        let a = args[0].i32().unwrap() as i64;
-        let b = args[1].i64().unwrap();
-        let c = args[2].i32().unwrap();
+        let a = args[0].unwrap_i32() as i64;
+        let b = args[1].unwrap_i64();
+        let c = args[2].unwrap_i32();
         Ok(vec![
             Val::I64(b.wrapping_add(a)),
             Val::I32(c.wrapping_mul(3)),

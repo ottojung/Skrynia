@@ -15,6 +15,6 @@ pub fn map(e: &'static str) -> i32 {
         _ => ERR_FAULT,
     }
 }
-pub fn trap(_e: wasmi::Error) -> i32 {
+pub fn trap(_e: wasmtime::Error) -> i32 {
     super::codes::ERR_FAULT
 }

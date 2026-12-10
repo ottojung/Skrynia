@@ -1,4 +1,4 @@
-use wasmi::{Caller, Func, FuncType, ValType};
+use wasmtime::{Caller, Func, FuncType, ValType};
 
 pub struct Selected {
     pub func: Func,
@@ -17,10 +17,7 @@ pub fn select(
         .and_then(|e| e.into_table())
         .ok_or(-3)?;
     let value = table.get(&mut *c, index as u64).ok_or(-3)?;
-    let wasmi::Ref::Func(nullable) = value else {
-        return Err(-3);
-    };
-    let Some(func) = nullable.val().copied() else {
+    let wasmtime::Ref::Func(Some(func)) = value else {
         return Err(-3);
     };
     let ty = func.ty(&*c);
@@ -34,5 +31,18 @@ pub fn integer_only(ty: &FuncType) -> bool {
     fn integer(v: ValType) -> bool {
         matches!(v, ValType::I32 | ValType::I64)
     }
-    ty.params().iter().all(|v| integer(*v)) && ty.results().iter().all(|v| integer(*v))
+    ty.params().all(integer) && ty.results().all(integer)
+}
+
+pub fn same(a: &FuncType, b: &FuncType) -> bool {
+    fn codes<'a>(types: impl Iterator<Item = ValType> + 'a) -> Vec<u8> {
+        types
+            .map(|v| match v {
+                ValType::I32 => 1,
+                ValType::I64 => 2,
+                _ => 0,
+            })
+            .collect()
+    }
+    codes(a.params()) == codes(b.params()) && codes(a.results()) == codes(b.results())
 }

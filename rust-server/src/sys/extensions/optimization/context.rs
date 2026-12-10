@@ -1,10 +1,10 @@
 use super::{EquivalentCall, Signature};
 use std::sync::Arc;
-use wasmi::Val;
+use wasmtime::Val;
 
 pub(super) type Context = Arc<
     dyn for<'a> Fn(
-            &mut wasmi::Caller<'a, crate::boot::vm::state::Vm>,
+            &mut wasmtime::Caller<'a, crate::boot::vm::state::Vm>,
             &[Val],
         ) -> Result<Vec<Val>, String>
         + Send
@@ -18,7 +18,7 @@ impl EquivalentCall {
         params: &str,
         results: &str,
         call: impl for<'a> Fn(
-            &mut wasmi::Caller<'a, crate::boot::vm::state::Vm>,
+            &mut wasmtime::Caller<'a, crate::boot::vm::state::Vm>,
             &[Val],
         ) -> Result<Vec<Val>, String>
         + Send

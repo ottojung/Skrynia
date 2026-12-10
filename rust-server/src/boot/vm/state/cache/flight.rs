@@ -6,7 +6,7 @@ pub struct Flight {
 }
 struct State {
     done: bool,
-    result: Option<Result<wasmi::Module, &'static str>>,
+    result: Option<Result<wasmtime::Module, &'static str>>,
 }
 impl Flight {
     pub fn new() -> Self {
@@ -18,14 +18,14 @@ impl Flight {
             cv: Condvar::new(),
         }
     }
-    pub fn wait(&self) -> Result<wasmi::Module, &'static str> {
+    pub fn wait(&self) -> Result<wasmtime::Module, &'static str> {
         let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
         while !g.done {
             g = self.cv.wait(g).unwrap_or_else(|e| e.into_inner());
         }
         g.result.clone().unwrap_or(Err("io"))
     }
-    pub fn finish(&self, r: Result<wasmi::Module, &'static str>) {
+    pub fn finish(&self, r: Result<wasmtime::Module, &'static str>) {
         let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
         g.result = Some(r);
         g.done = true;

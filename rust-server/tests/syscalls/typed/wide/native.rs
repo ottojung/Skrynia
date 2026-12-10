@@ -1,10 +1,10 @@
 use libskrynia::{EquivalentCall, Syscalls};
-use wasmi::Val;
+use wasmtime::Val;
 
 #[test]
 fn three_hundred_params_and_one_result_are_accepted() {
     let call = EquivalentCall::new("wide", &"i".repeat(super::N), "i", |args| {
-        let sum: i32 = args.iter().map(|v| v.i32().unwrap()).sum();
+        let sum: i32 = args.iter().map(|v| v.unwrap_i32()).sum();
         Ok(vec![Val::I32(sum)])
     })
     .unwrap();
