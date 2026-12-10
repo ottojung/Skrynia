@@ -7,6 +7,7 @@ panic = "abort"
 
 [patch.crates-io]
 hyper = { path = "vendor/hyper" }
+http = { path = "vendor/http" }
 wasmi = { path = "vendor/wasmi" }
 wasmparser = { path = "vendor/wasmparser" }
 wasmi_core = { path = "vendor/wasmi_core" }
