@@ -1,6 +1,7 @@
 mod child;
 mod imported;
 mod root;
+mod tail;
 
 pub fn words(out: &[u8]) -> (i64, i64) {
     (
