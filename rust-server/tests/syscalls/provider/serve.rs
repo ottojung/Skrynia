@@ -36,6 +36,9 @@ pub(super) fn serve(socket: &mut std::net::TcpStream, discovery: &Discovery) {
         }
     } else {
         assert_eq!(method, "POST");
+        if let Some(expected) = &discovery.expected_path {
+            assert_eq!(&path, expected);
+        }
         if let Some(expected) = &discovery.request {
             assert_eq!(&request, expected);
         }
