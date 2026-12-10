@@ -713,10 +713,25 @@ fn trace_branch_offset(src: BytePos, dst: Pos<Op>) -> Result<BranchOffset, Error
         let src = isize::try_from(usize::from(src)).ok()?;
         let dst = isize::try_from(usize::from(dst)).ok()?;
         let offset = dst.checked_sub(src)?;
-        i32::try_from(offset).map(BranchOffset::from).ok()
+        Some(BranchOffset::from(offset))
     }
     let Some(offset) = trace_offset_or_none(src, BytePos::from(dst)) else {
         return Err(Error::from(TranslationError::BranchOffsetOutOfBounds));
     };
     Ok(offset)
+}
+
+#[cfg(test)]
+mod branch_offset_tests {
+    use super::*;
+
+    #[test]
+    fn trace_uses_the_full_host_pointer_difference() {
+        for (src, dst) in [(0, isize::MAX as usize), (isize::MAX as usize, 0)] {
+            let offset =
+                trace_branch_offset(BytePos::from(src), BytePos::from(dst).into()).unwrap();
+            assert_eq!(isize::from(offset), (dst as isize) - (src as isize));
+        }
+        assert!(trace_branch_offset(BytePos::from(0), BytePos::from(usize::MAX).into()).is_err());
+    }
 }

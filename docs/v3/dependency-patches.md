@@ -42,12 +42,17 @@ Paths below are relative to each crate's src directory.
   `engine/executor/handler/func.rs`, `engine/executor/mod.rs`,
   `engine/mod.rs` and `func/mod.rs` preserve the originating instance for
   directly invoked host functions and expose resumable execution.
+  `engine/translator/func/encoder.rs`, `engine/code_map/mod.rs` and
+  `engine/executor/handler/{args,exec}.rs` use host-sized signed branch
+  displacements and derive encoded branch-table entry sizes from the IR.
   `engine/translator/func/mod.rs` carries the full `u32` linear-memory
   address instead of narrowing it to `u16`.
 - **wasmi_ir:** `index.rs`, `encode.rs` and `decode/mod.rs` represent
   `MemoryAddr` as `u32`, matching the Wasm memory index space and the
   instance layout; `error.rs` drops the now-unreachable narrowing error.
-  `tests.rs` checks the full `u32` encode/decode roundtrip.
+  `primitive.rs`, `span.rs`, `encode.rs` and `decode/mod.rs` use
+  `isize` branch displacements and explicit encoded entry sizes.
+  `tests.rs` checks full-width index and displacement roundtrips.
 - **wasmi_core:** `func_type.rs` uses the independent parameter and result
   count representation; their heap-buffer length is not a u16 count.
 - **wasmparser:** `limits.rs` replaces artificial core module limits with

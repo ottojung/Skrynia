@@ -972,7 +972,6 @@ impl CompiledFuncEntry {
     /// # Panics
     ///
     /// - If `ops` is empty.
-    /// - If `ops` contains more than `i32::MAX` encoded bytes.
     pub fn new(len_local_slots: u16, len_stack_slots: u16, ops: &[u8]) -> Self {
         debug_assert!(len_local_slots <= len_stack_slots);
         let ops: Pin<Box<[u8]>> = Pin::new(ops.into());
@@ -980,16 +979,8 @@ impl CompiledFuncEntry {
             !ops.is_empty(),
             "compiled functions must have at least one instruction"
         );
-        debug_assert!(
-            // Wasmi's branch instructions can jump across at most
-            //  - `i32::MAX` bytes forwards
-            //  - `i32::MIN` bytes backwards
-            // Therefore, having more than `i32::MAX` bytes of operators allows
-            // for the existence of branches that overflow these spans.
-            ops.len() <= i32::MAX as usize,
-            "compiled function has too many operators: {}",
-            ops.len(),
-        );
+        // A byte slice's allocation fits in isize; branch offsets use
+        // that same representation. No separate instruction-byte limit.
         Self {
             ops,
             len_local_slots,

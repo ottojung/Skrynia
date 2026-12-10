@@ -18,6 +18,9 @@ use crate::{Error, Slot};
 pub struct SlotSpan(Slot);
 
 impl SlotSpan {
+    /// Size of the serialized head slot.
+    pub const ENCODED_SIZE: usize = core::mem::size_of::<Slot>();
+
     /// Creates a new [`SlotSpan`] starting with the given `start` [`Slot`].
     pub fn new(head: Slot) -> Self {
         Self(head)

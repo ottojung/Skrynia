@@ -1,3 +1,4 @@
+mod branches;
 mod features;
 mod func;
 mod locals;

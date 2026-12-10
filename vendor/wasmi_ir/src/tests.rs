@@ -37,3 +37,32 @@ fn memory_addr_roundtrips_the_full_u32_index_space() {
         assert_eq!(u32::from(decoded), value);
     }
 }
+
+#[test]
+fn branch_offset_and_branch_table_target_use_host_width() {
+    use crate::{BranchTableTarget, Decode, Slot, SlotSpan};
+    for value in [isize::MIN, -1, 0, 1, isize::MAX] {
+        let offset = BranchOffset::from(value);
+        let mut encoder = VecEncoder(alloc::vec::Vec::new());
+        offset.encode(&mut encoder).unwrap();
+        assert_eq!(encoder.0.len(), BranchOffset::ENCODED_SIZE);
+        let mut bytes = encoder.0.as_slice();
+        assert_eq!(
+            isize::from(BranchOffset::decode(&mut bytes).unwrap()),
+            value
+        );
+        assert!(bytes.is_empty());
+
+        let results = SlotSpan::new(Slot::from(5u16));
+        encoder.0.clear();
+        BranchTableTarget::new(results, offset)
+            .encode(&mut encoder)
+            .unwrap();
+        assert_eq!(encoder.0.len(), BranchTableTarget::ENCODED_SIZE);
+        let mut bytes = encoder.0.as_slice();
+        let target = BranchTableTarget::decode(&mut bytes).unwrap();
+        assert_eq!(target.results, results);
+        assert_eq!(isize::from(target.offset), value);
+        assert!(bytes.is_empty());
+    }
+}

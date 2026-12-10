@@ -206,7 +206,9 @@ heap buffer is indexed by `usize`; the two counts need not fit into one
 `u16`. The translator's frame layout is a single `u16` span, however, so
 the maximum occupied cell offset (including parameters, locals,
 temporaries and result cells when present) must fit it; a `v128` occupies
-two cells. Instance handles and linear-memory addresses are `u32`, and wasm binary
+two cells. Encoded branch displacements use host `isize` pointer
+differences, with no separate compiled function byte-count ceiling.
+Instance handles and linear-memory addresses are `u32`, and wasm binary
 index spaces and section lengths are `u32`. The kernel adds no smaller cap,
 and the vendored Wasmi and wasmparser constants are set to those
 representational maxima instead of their former JS-API defaults. Wasmi

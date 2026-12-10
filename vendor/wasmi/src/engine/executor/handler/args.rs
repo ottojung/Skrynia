@@ -136,7 +136,7 @@ impl Args {
     /// Offsets the [`Ip`] of `self` by `offset`.
     #[inline]
     pub fn offset_ip(&mut self, offset: BranchOffset) {
-        self.ip = unsafe { self.ip.offset(i32::from(offset) as isize) };
+        self.ip = unsafe { self.ip.offset(isize::from(offset)) };
     }
 
     /// Returns the bytes of the default memory at index 0.

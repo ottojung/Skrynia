@@ -98,6 +98,9 @@ pub struct BranchTableTarget {
 }
 
 impl BranchTableTarget {
+    /// Size of the serialized result slot followed by the branch offset.
+    pub const ENCODED_SIZE: usize = SlotSpan::ENCODED_SIZE + BranchOffset::ENCODED_SIZE;
+
     /// Creates a new [`BranchTableTarget`] for `results` and `offset`.
     pub fn new(results: SlotSpan, offset: BranchOffset) -> Self {
         Self { results, offset }
@@ -109,21 +112,24 @@ impl BranchTableTarget {
 /// This defines how much the instruction pointer is offset
 /// upon taking the respective branch.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub struct BranchOffset(i32);
+pub struct BranchOffset(isize);
 
-impl From<i32> for BranchOffset {
-    fn from(index: i32) -> Self {
+impl From<isize> for BranchOffset {
+    fn from(index: isize) -> Self {
         Self(index)
     }
 }
 
-impl From<BranchOffset> for i32 {
+impl From<BranchOffset> for isize {
     fn from(offset: BranchOffset) -> Self {
         offset.0
     }
 }
 
 impl BranchOffset {
+    /// Size of this host-sized signed byte displacement in the internal IR.
+    pub const ENCODED_SIZE: usize = core::mem::size_of::<isize>();
+
     /// Returns `true` if [`Self`] is an offset for a backward branch.
     pub fn is_backwards(&self) -> bool {
         self.0.is_negative()
