@@ -1,4 +1,4 @@
-use super::rig::{rig, wat_data};
+use super::{rig, wat_data};
 
 pub fn call(
     name: &str,

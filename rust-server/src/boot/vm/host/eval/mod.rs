@@ -1,11 +1,14 @@
 mod binding;
 mod comp;
-mod entry;
+mod compare;
 mod func;
-mod link;
+pub(crate) mod link;
 mod run;
 mod snapshot;
 mod start;
+
+/// Host error that marks a suspension of a resumable call.
+pub const SUSPEND: &str = "skrynia continuation suspend";
 
 pub fn add(linker: &mut wasmi::Linker<crate::boot::vm::state::Vm>) -> Result<(), String> {
     linker
@@ -18,7 +21,9 @@ pub fn add(linker: &mut wasmi::Linker<crate::boot::vm::state::Vm>) -> Result<(),
              function: i32,
              arg0: i32,
              arg1: i32|
-             -> i64 { run::eval(&mut c, code, code_size, function, arg0, arg1) },
+             -> Result<i64, wasmi::Error> {
+                run::eval(&mut c, code, code_size, function, arg0, arg1)
+            },
         )
         .map(|_| ())
         .map_err(|e| e.to_string())

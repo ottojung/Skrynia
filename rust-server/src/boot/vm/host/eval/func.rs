@@ -36,17 +36,3 @@ pub fn integer_only(ty: &FuncType) -> bool {
     }
     ty.params().iter().all(|v| integer(*v)) && ty.results().iter().all(|v| integer(*v))
 }
-
-pub fn same(a: &FuncType, b: &FuncType) -> bool {
-    fn codes(types: &[ValType]) -> Vec<u8> {
-        types
-            .iter()
-            .map(|v| match v {
-                ValType::I32 => 1,
-                ValType::I64 => 2,
-                _ => 0,
-            })
-            .collect()
-    }
-    codes(a.params()) == codes(b.params()) && codes(a.results()) == codes(b.results())
-}

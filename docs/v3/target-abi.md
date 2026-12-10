@@ -171,9 +171,12 @@ import types and entrypoints return -3. `arg0`/`arg1` are reserved when a
 function is supplied; they are not injected into its arguments. No owner
 decision assigns them further semantics. Results reach callers through shared
 RAM or the supplied function, not through the eval result.
-Each child uses a fresh store borrowing the suspended parent via a typed
-scalar trampoline. The originating function executes in its own context,
-and sequential evaluations do not accumulate instances.
+Each child uses a fresh store whose host data owns no borrow of the parent.
+The originating function executes in its own context, and sequential
+evaluations do not accumulate instances. Wasm calls that enter `eval` or a
+supplied function suspend through Wasmi's resumable-call API; a heap
+continuation driver holds the suspended calls and child stores, so native
+stack depth does not grow with eval nesting.
 
 Compilation and execution have no kernel-imposed resource, security or
 admission policy. Do not impose module-size, CPU, memory, wall-clock, stack,
@@ -188,14 +191,12 @@ value stack and call frames on the heap: the value stack grows with
 ordinary allocation. Wasmi's stack limits default to 1000 frames and a 1 MB
 value stack; both are engine policy, so the kernel sets them to the
 representational maximum. It installs no fuel meter, call hook or resource
-limiter. Wasm recursion therefore does not consume native stack. Host
-callbacks and a nested eval still enter the engine from native code, so
-native stack growth across eval is an explicit residual, not something the
-heap stack removes.
-Start sections execute during instantiation through a non-resumable call.
-A start function can call back into the host and the parent instance, but it
-cannot suspend and resume. Start suspension matters only where it would
-remove native stack growth; it is not an independent ABI feature.
+limiter. Wasm recursion and nested eval therefore do not consume native stack
+proportionally to their depth.
+Instantiation is split from start execution: the instance is created first,
+then its start function runs through the same resumable driver as any other
+call. A start function can therefore suspend at a host boundary and resume,
+including calling back into the parent instance.
 The validator and instance layout inherit representation ceilings from
 wasmparser 0.228 and Wasmi: function parameters and results are capped at
 1000, memories at 100, function locals at 50000, a module at 1 GiB, and
