@@ -54,6 +54,7 @@ pub trait TypeData: core::fmt::Debug {
 
     /// Get the info for this type.
     #[doc(hidden)]
+    #[cfg(feature = "component-model")]
     fn type_info(&self, types: &TypeList) -> TypeInfo;
 }
 
@@ -135,6 +136,7 @@ impl TypeIdentifier for CoreTypeId {
 impl TypeData for SubType {
     type Id = CoreTypeId;
 
+    #[cfg(feature = "component-model")]
     fn type_info(&self, _types: &TypeList) -> TypeInfo {
         // TODO(#1036): calculate actual size for func, array, struct.
         let size = 1 + match &self.composite_type.inner {
@@ -157,6 +159,7 @@ define_type_id!(
 impl TypeData for Range<CoreTypeId> {
     type Id = RecGroupId;
 
+    #[cfg(feature = "component-model")]
     fn type_info(&self, _types: &TypeList) -> TypeInfo {
         let size = self.end.index() - self.start.index();
         TypeInfo::core(u32::try_from(size).unwrap())
@@ -188,8 +191,10 @@ impl TypeData for Range<CoreTypeId> {
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 // Only public because it shows up in a public trait's `doc(hidden)` method.
 #[doc(hidden)]
+#[cfg(feature = "component-model")]
 pub struct TypeInfo(u32);
 
+#[cfg(feature = "component-model")]
 impl TypeInfo {
     /// Creates a new blank set of type information.
     ///
@@ -271,6 +276,7 @@ impl EntityType {
         }
     }
 
+    #[cfg(feature = "component-model")]
     pub(crate) fn info(&self, types: &TypeList) -> TypeInfo {
         match self {
             Self::Func(id) | Self::Tag(id) => types[*id].type_info(types),

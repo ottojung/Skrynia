@@ -51,7 +51,10 @@ pub const MAX_WASM_STRUCT_FIELDS: usize = MAX;
 pub const MAX_WASM_CATCHES: usize = MAX;
 pub const MAX_WASM_SUBTYPING_DEPTH: usize = 63;
 pub const MAX_WASM_HANDLERS: usize = MAX;
-pub const MAX_WASM_TYPE_SIZE: u32 = u32::MAX;
+// The expanded type-size metric belongs only to the component-model
+// metadata. It is not compiled into Skrynia's core-only validator.
+#[cfg(feature = "component-model")]
+pub const MAX_WASM_TYPE_SIZE: u32 = 1_000_000;
 
 pub const DEFAULT_WASM_PAGE_SIZE: u64 = 1 << 16;
 

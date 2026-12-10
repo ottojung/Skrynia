@@ -5,8 +5,10 @@ mod canonical;
 pub(crate) use canonical::InternRecGroup;
 
 use self::arc::MaybeOwned;
+#[cfg(feature = "component-model")]
+use super::combine_type_sizes;
 use super::{
-    check_max, combine_type_sizes,
+    check_max,
     operators::{ty_to_str, OperatorValidator, OperatorValidatorAllocations},
     types::{CoreTypeId, EntityType, RecGroupId, TypeAlloc, TypeList},
 };
@@ -564,6 +566,7 @@ pub(crate) struct Module {
     pub function_references: Set<u32>,
     pub imports: IndexMap<(String, String), Vec<EntityType>>,
     pub exports: IndexMap<String, EntityType>,
+    #[cfg(feature = "component-model")]
     pub type_size: u32,
     num_imported_globals: u32,
     num_imported_functions: u32,
@@ -632,7 +635,12 @@ impl Module {
 
         check_max(len, 0, max, desc, offset)?;
 
-        self.type_size = combine_type_sizes(self.type_size, entity.info(types).size(), offset)?;
+        // Expanded type size is metadata for the component model, not
+        // a validity condition for the core-only execution engine.
+        #[cfg(feature = "component-model")]
+        {
+            self.type_size = combine_type_sizes(self.type_size, entity.info(types).size(), offset)?;
+        }
 
         self.imports
             .entry((import.module.to_string(), import.name.to_string()))
@@ -642,6 +650,7 @@ impl Module {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "component-model"), allow(unused_variables))]
     pub fn add_export(
         &mut self,
         name: &str,
@@ -666,7 +675,12 @@ impl Module {
             check_max(self.exports.len(), 1, MAX_WASM_EXPORTS, "exports", offset)?;
         }
 
-        self.type_size = combine_type_sizes(self.type_size, ty.info(types).size(), offset)?;
+        // Expanded type size is metadata for the component model, not
+        // a validity condition for the core-only execution engine.
+        #[cfg(feature = "component-model")]
+        {
+            self.type_size = combine_type_sizes(self.type_size, ty.info(types).size(), offset)?;
+        }
 
         match self.exports.insert(name.to_string(), ty) {
             Some(_) => Err(format_err!(
@@ -1144,6 +1158,7 @@ impl Default for Module {
             function_references: Default::default(),
             imports: Default::default(),
             exports: Default::default(),
+            #[cfg(feature = "component-model")]
             type_size: 1,
             num_imported_globals: Default::default(),
             num_imported_functions: Default::default(),
