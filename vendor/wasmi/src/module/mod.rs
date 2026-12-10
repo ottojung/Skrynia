@@ -129,8 +129,8 @@ impl ModuleHeader {
     ///
     /// Returns `None` if [`FuncIdx`] refers to an imported function.
     pub fn get_engine_func(&self, func_idx: FuncIdx) -> Option<EngineFunc> {
-        let index = func_idx.into_u32();
-        let len_imported = self.inner.imports.len_funcs() as u32;
+        let index = func_idx.into_u32() as usize;
+        let len_imported = self.inner.imports.len_funcs();
         let index = index.checked_sub(len_imported)?;
         // Note: It is a bug if this index access is out of bounds
         //       therefore we panic here instead of using `get`.
@@ -141,8 +141,9 @@ impl ModuleHeader {
     #[expect(unused)]
     pub fn get_func_index(&self, func: EngineFunc) -> Option<FuncIdx> {
         let position = self.inner.engine_funcs.position(func)?;
-        let len_imports = self.inner.imports.len_funcs as u32;
-        Some(FuncIdx::from(position + len_imports))
+        let len_imports = self.inner.imports.len_funcs();
+        let wasm_index = position.checked_add(len_imports)?;
+        Some(FuncIdx::from(u32::try_from(wasm_index).ok()?))
     }
 
     /// Returns the global variable type and optional initial value.

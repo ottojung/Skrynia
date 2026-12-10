@@ -1,6 +1,7 @@
 mod branches;
 mod features;
 mod func;
+mod handles;
 mod locals;
 mod memories;
 

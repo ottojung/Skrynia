@@ -34,9 +34,16 @@ published source revisions:
 Paths below are relative to each crate's src directory.
 
 - **wasmi:** `engine/code_map/mod.rs`, `engine/translator/func/locals.rs`
-  and `limits.rs` use representational bounds. `engine/translator/func/mod.rs`
-  sizes a function frame from the translator's maximum stack offset, which
-  already contains the local cells, instead of counting the locals twice.
+  and `limits.rs` use representational bounds. `engine/code_map/mod.rs` and
+  `engine/code_map/span.rs` use host-sized `EngineFunc` indices with
+  overflow-free power-of-two bucket geometry and fallible bucket allocation;
+  `engine/func_types.rs` and `module/{mod,parser}.rs` use host-sized
+  deduplicated function-type and engine-function handles distinct from Wasm
+  `u32` indices. The `wasmi_collections` arena key already supports `usize`,
+  so no new crate patch was needed for the deduplicated type key.
+  `engine/translator/func/mod.rs` sizes a function frame from the translator's
+  maximum stack offset, which already contains the local cells, instead of
+  counting the locals twice.
   `linker.rs` and
   `module/instantiate/mod.rs` expose instantiation before start execution.
   `engine/executor/handler/func.rs`, `engine/executor/mod.rs`,
@@ -49,7 +56,8 @@ Paths below are relative to each crate's src directory.
   address instead of narrowing it to `u16`.
 - **wasmi_ir:** `index.rs`, `encode.rs` and `decode/mod.rs` represent
   `MemoryAddr` as `u32`, matching the Wasm memory index space and the
-  instance layout; `error.rs` drops the now-unreachable narrowing error.
+  instance layout, and `FuncType` as the host `usize`; `error.rs` drops the
+  now-unreachable narrowing error.
   `primitive.rs`, `span.rs`, `encode.rs` and `decode/mod.rs` use
   `isize` branch displacements and explicit encoded entry sizes.
   `tests.rs` checks full-width index and displacement roundtrips.

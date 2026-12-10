@@ -183,7 +183,7 @@ impl_decode_using! {
     BranchOffset as isize = Into::into,
     Offset as OffsetRepr = Offset,
     BlockFuel as u64 = Into::into,
-    FuncType as u32 = Into::into,
+    FuncType as usize = Into::into,
     InternalFunc as usize = Into::into,
     FuncAddr as u32 = Into::into,
     GlobalAddr as u32 = Into::into,

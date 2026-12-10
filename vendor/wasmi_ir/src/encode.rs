@@ -181,7 +181,7 @@ impl_encode_using! {
     Offset16 as u16 = |o: Offset16| o.0,
     Offset as OffsetRepr = |o: Offset| o.0,
     Address as u64 = Into::into,
-    FuncType as u32 = Into::into,
+    FuncType as usize = Into::into,
     InternalFunc as usize = Into::into,
     FuncAddr as u32 = Into::into,
     GlobalAddr as u32 = Into::into,

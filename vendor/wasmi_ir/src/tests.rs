@@ -66,3 +66,20 @@ fn branch_offset_and_branch_table_target_use_host_width() {
         assert!(bytes.is_empty());
     }
 }
+
+#[test]
+fn func_type_roundtrips_host_sized_indices() {
+    use crate::{Decode, FuncType};
+    let mut values = alloc::vec![0, 1, u32::MAX as usize, usize::MAX];
+    if let Some(above_u32) = (u32::MAX as usize).checked_add(1) {
+        values.push(above_u32);
+    }
+    for value in values {
+        let mut encoder = VecEncoder(alloc::vec::Vec::new());
+        FuncType::from(value).encode(&mut encoder).unwrap();
+        let mut bytes = encoder.0.as_slice();
+        let decoded = FuncType::decode(&mut bytes).unwrap();
+        assert!(bytes.is_empty());
+        assert_eq!(usize::from(decoded), value);
+    }
+}

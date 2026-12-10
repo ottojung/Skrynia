@@ -288,7 +288,7 @@ impl ModuleBuilder {
         //       is the last extension of the vector during the build process
         //       and optimizes conversion to boxed slice.
         self.funcs.reserve_exact(funcs.len());
-        self.engine_funcs = self.engine.alloc_funcs(funcs.len());
+        self.engine_funcs = self.engine.alloc_funcs(funcs.len())?;
         for func in funcs {
             let func_type_idx = func?;
             let func_type = self.func_types[func_type_idx.into_u32() as usize];

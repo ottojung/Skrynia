@@ -208,11 +208,21 @@ the maximum occupied cell offset (including parameters, locals,
 temporaries and result cells when present) must fit it; a `v128` occupies
 two cells. Encoded branch displacements use host `isize` pointer
 differences, with no separate compiled function byte-count ceiling.
-Instance handles and linear-memory addresses are `u32`, and wasm binary
-index spaces and section lengths are `u32`. The kernel adds no smaller cap,
-and the vendored Wasmi and wasmparser constants are set to those
-representational maxima instead of their former JS-API defaults. Wasmi
-implements neither threads nor exception handling.
+Compiled-function and deduplicated function-type identifiers are
+engine-global host `usize` values, distinct from a Wasm module's `u32`
+index spaces; the bytecode operand carrying a deduplicated type is
+host-sized as well. Function storage grows in power-of-two buckets. Its
+geometry addresses indices `0..=usize::MAX - 32`; the highest 32 values
+would require a bucket length that does not fit `usize`. A bucket
+whose allocation cannot be represented or provided is reported as an
+error rather than truncated or wrapped. Store-local Wasm reference values,
+including `funcref`, keep their existing encoding: they are guest values,
+not these engine-global handles. Wasm instance handles and linear-memory
+addresses remain `u32`, and wasm binary index spaces and section lengths
+are `u32`. The kernel adds no smaller cap, and the vendored Wasmi and
+wasmparser constants are set to those representational maxima instead of
+their former JS-API defaults. Wasmi implements neither threads nor
+exception handling.
 
 The HTTP/1 connection builder disables the header-read timer. Byte buffers
 are bounded only by the Rust allocation representation, not a selected wire

@@ -96,9 +96,10 @@ impl Reg<f64> {
 
 #[test]
 fn op_size_of_and_alignment() {
-    let expected_size = match cfg!(feature = "simd") && !cfg!(feature = "slot16") {
-        true => 32,
-        false => 24,
+    // Without `slot16` a host-sized `FuncType` immediate occupies a full word.
+    let expected_size = match cfg!(feature = "slot16") {
+        true => 24,
+        false => 32,
     };
     assert_eq!(core::mem::size_of::<Op>(), expected_size);
     assert_eq!(core::mem::align_of::<Op>(), 8);
