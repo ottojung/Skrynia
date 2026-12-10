@@ -135,11 +135,13 @@ failed observations also acquire. No CAS buffer and no multi-byte CAS.
 `operator/`. The token alone selects that root; the kernel strips it and
 applies the unchanged relative-path grammar (no absolute paths, `..`, `//`,
 trailing slash or NUL). Path lengths are not artificially capped; actual host
-filesystem and representation limits apply. Unqualified paths,
-token escapes and cross-token renames are rejected with `-3`; there is no
-implicit default, overlay or fallback between the two physically distinct roots.
-A native filesystem caller may supply a matching explicit root constraint;
-it cannot redirect the path's namespace token. Never
+filesystem and representation limits apply. Unqualified paths and token
+escapes are rejected with `-3`; there is no implicit default, overlay or
+fallback between the two physically distinct roots. Both rename operands
+select their own roots; the host's single atomic rename operation is used.
+An actual host cross-device error (EXDEV) returns `-4`, never an emulated
+copy. A native filesystem caller may supply an explicit matching root
+argument for both operands; it cannot redirect either namespace token. Never
 treat `-8` (the only genuine ENOENT code), `-5` EIO or `-2` EBADF as absence of
 a path. `open_directory("user/.")` or `open_directory("operator/.")` opens that
 namespace root, and `sync` on that descriptor requests directory durability

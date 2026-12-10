@@ -13,7 +13,7 @@ pub fn map_fs(e: &'static str) -> i32 {
         "missing" => E_NOENT,
         "perm" | "unsupported" | "delete" | "mkdir" | "rename" | "stat" | "mode" => E_NOSUP,
         "overflow" => E_RANGE,
-        "invalid" | "escape" | "null" | "empty" | "absolute" => E_INVAL,
+        "invalid" | "escape" | "null" | "empty" | "absolute" | "root" => E_INVAL,
         "oob" | "range" | "unaligned" | "limit" => E_BOUNDS,
         "io" | "open" => E_IO,
         _ => E_IO,

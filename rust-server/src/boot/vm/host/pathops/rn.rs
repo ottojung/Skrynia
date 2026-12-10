@@ -14,18 +14,7 @@ pub fn add(linker: &mut wasmi::Linker<Vm>) -> Result<(), String> {
                     Ok(x) => x,
                     Err(e) => return e,
                 };
-                let ra = match super::super::fs_root::resolve(&a) {
-                    Ok(r) => r,
-                    Err(e) => return e,
-                };
-                let rb = match super::super::fs_root::resolve(&b) {
-                    Ok(r) => r,
-                    Err(e) => return e,
-                };
-                if ra != rb {
-                    return crate::boot::vm::host::memory::E_INVAL;
-                }
-                match c.data().fs.rename(ra, &a, &b) {
+                match c.data().fs.rename(None, &a, &b) {
                     Ok(()) => 0,
                     Err(e) => crate::boot::vm::host::memory::map_fs(e),
                 }
