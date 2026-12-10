@@ -44,12 +44,19 @@ Paths below are relative to each crate's src directory.
   representational bounds. Unsupported proposals are not enabled by this
   change.
 - **hyper:** `proto/h1/role.rs` grows header parser storage dynamically and
-  inserts into HeaderMap fallibly; `proto/h1/io.rs` removes the default
+  inserts into HeaderMap fallibly; it removes the former URI-length check
+  and the 64 KiB header-name index check, which no longer match the host
+  `usize` indices. `proto/h1/io.rs` removes the default
   read-buffer budget; `proto/h1/decode.rs` removes discretionary trailer
   defaults and the cumulative budget for discarded chunk extensions.
 - **http:** `header/map.rs` replaces the selected 32,768-slot ceiling with
   host-sized indexes and checked, fallible allocation. Existing names do
   not need a new distinct slot. Map tests exercise growth and duplicates.
+  `header/name.rs` and `uri/path.rs`, `uri/mod.rs` and `uri/scheme.rs` store
+  header-name bytes and URI path/query/fragment/scheme indexes in their
+  host `usize`/`Bytes` representation instead of a selected 64 KiB or 64-byte
+  maximum; malformed URI syntax and invalid header-name characters are
+  still rejected.
 
 On a dependency change, compare the actual source delta to its pinned
 archive, review its implicit defaults against the resource-policy intent,

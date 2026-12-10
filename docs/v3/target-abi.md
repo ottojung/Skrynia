@@ -223,10 +223,12 @@ cumulative byte budget; malformed framing remains an error.
 The pinned dependencies are Hyper 1.12.0, http 1.5.0 and httparse 1.10.1;
 the vendored Hyper and http carry the dynamic-slot, fallible-insertion
 and host-representation patches. The same patched parser serves the
-outbound reqwest
-client, so response headers and trailers are not capped by Hyper's former
-defaults. URI and header-name representations still have implementation
-constraints. None of these are limits of the native machine ABI. A dependency
+outbound reqwest client, so response headers and trailers are not capped by
+Hyper's former defaults. URI path/query offsets, header-name storage and
+scheme storage use the host `usize` and `Bytes` representations; Hyper's
+former URI-length and 64 KiB header-name checks are removed, so a parsed
+request target reaches routing unchanged. None of these are limits of the
+native machine ABI. A dependency
 gap must not be used to justify an additional discretionary policy. See
 [dependency patches](dependency-patches.md) for pinned upstream provenance
 and the current source deltas.
