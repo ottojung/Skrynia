@@ -198,10 +198,12 @@ then its start function runs through the same resumable driver as any other
 call. A start function can therefore suspend at a host boundary and resume,
 including calling back into the parent instance.
 The engine's own representations bound module shapes. Wasmi addresses
-function stack slots and its function-type buffer with `u16` spans, so a
-function's combined parameters and results, and its locals plus operand
-slots, must fit that span; the register layout makes the practical local
-bound roughly half the span. Instance handles are `u32`, and wasm binary
+function stack slots with `u16` spans and represents the parameter and
+result counts independently as `u16`. The function-type heap buffer is
+indexed by `usize`; the two counts need not fit into one `u16`. Locals
+and operand slots must fit the translator's frame layout; the register
+layout makes the practical local bound roughly half the span. Instance
+handles are `u32`, and wasm binary
 index spaces and section lengths are `u32`. The kernel adds no smaller cap,
 and the vendored Wasmi and wasmparser constants are set to those
 representational maxima instead of their former JS-API defaults. Wasmi

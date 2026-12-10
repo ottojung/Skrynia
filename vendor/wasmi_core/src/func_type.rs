@@ -82,7 +82,7 @@ impl FuncTypeInner {
 
     /// The maximum number of result types allowed of a [`FuncType`].
     ///
-    /// Parameters and results share one `u16`-indexed buffer.
+    /// Result count is represented by a `u16`, independently of parameters.
     const MAX_LEN_RESULTS: usize = u16::MAX as usize;
 
     /// Creates a new [`FuncTypeInner`].
@@ -101,11 +101,7 @@ impl FuncTypeInner {
         let mut results = results.into_iter();
         let len_params = params.len();
         let len_results = results.len();
-        // The combined buffer length is represented by a `u16`.
-        let combined = len_params.checked_add(len_results);
-        if len_params > Self::MAX_LEN_PARAMS
-            || combined.is_none_or(|len| len > usize::from(u16::MAX))
-        {
+        if len_params > Self::MAX_LEN_PARAMS {
             return Err(FuncTypeError::TooManyFunctionParams);
         }
         if len_results > Self::MAX_LEN_RESULTS {
@@ -211,10 +207,11 @@ impl FuncTypeInner {
                 len_params,
                 params_results,
             } => {
-                // The constructor keeps the buffer within `u16` indexing.
-                let len_buffer = u16::try_from(params_results.len())
-                    .expect("FuncType buffer length is bounded at construction");
-                len_buffer - *len_params
+                // The heap buffer is usize-indexed; only the individual
+                // parameter and result counts use u16.
+                let len_results = params_results.len() - usize::from(*len_params);
+                u16::try_from(len_results)
+                    .expect("FuncType result count is bounded at construction")
             }
         }
     }

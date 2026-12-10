@@ -21,7 +21,8 @@
 // forbidden. Every count below is an index or length in the WebAssembly
 // binary format, whose fields are u32, so u32::MAX is the actual
 // representational bound. Parameters and results are bounded by Wasmi's
-// u16-indexed function-type buffer. Subtyping depth stays a host-stack
+// independently represented u16 function parameter and result counts.
+// Subtyping depth stays a host-stack
 // safety bound of the recursive validator.
 
 const MAX: usize = u32::MAX as usize;
