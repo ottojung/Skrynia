@@ -136,13 +136,8 @@ enum ErrorKind {
     AuthorityMissing,
     PathAndQueryMissing,
     PathDoesNotStartWithSlash,
-    TooLong,
     Empty,
-    SchemeTooLong,
 }
-
-// u16::MAX is reserved for None
-const MAX_LEN: usize = (u16::MAX - 1) as usize;
 
 // URI_CHARS is a table of valid characters in a URI. An entry in the table is
 // 0 for invalid characters. For valid characters the entry is itself (i.e.
@@ -292,10 +287,6 @@ impl Uri {
     // Not public while `bytes` is unstable.
     fn from_shared(s: Bytes) -> Result<Uri, InvalidUri> {
         use self::ErrorKind::*;
-
-        if s.len() > MAX_LEN {
-            return Err(TooLong.into());
-        }
 
         match s.len() {
             0 => {
@@ -1085,9 +1076,7 @@ impl InvalidUri {
             ErrorKind::AuthorityMissing => "authority missing",
             ErrorKind::PathAndQueryMissing => "path missing",
             ErrorKind::PathDoesNotStartWithSlash => "path does not start with slash",
-            ErrorKind::TooLong => "uri too long",
             ErrorKind::Empty => "empty string",
-            ErrorKind::SchemeTooLong => "scheme too long",
         }
     }
 }

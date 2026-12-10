@@ -1,6 +1,6 @@
 use std::str::FromStr;
 
-use super::{ErrorKind, InvalidUri, Port, Uri, URI_CHARS};
+use super::{Port, Uri, URI_CHARS};
 
 #[test]
 fn test_char_table() {
@@ -441,39 +441,27 @@ fn test_uri_parse_error() {
 }
 
 #[test]
-fn test_max_uri_len() {
+fn test_long_uri() {
     let mut uri = vec![];
     uri.extend(b"http://localhost/");
     uri.extend(vec![b'a'; 70 * 1024]);
 
     let uri = String::from_utf8(uri).unwrap();
-    let res: Result<Uri, InvalidUri> = uri.parse();
+    let uri: Uri = uri.parse().expect("long URI is representable");
 
-    assert_eq!(res.unwrap_err().0, ErrorKind::TooLong);
+    assert_eq!(uri.path().len(), 70 * 1024 + 1);
 }
 
 #[test]
-fn test_overflowing_scheme() {
+fn test_long_scheme() {
     let mut uri = vec![];
     uri.extend(vec![b'a'; 256]);
     uri.extend(b"://localhost/");
 
     let uri = String::from_utf8(uri).unwrap();
-    let res: Result<Uri, InvalidUri> = uri.parse();
+    let uri: Uri = uri.parse().expect("long scheme is representable");
 
-    assert_eq!(res.unwrap_err().0, ErrorKind::SchemeTooLong);
-}
-
-#[test]
-fn test_max_length_scheme() {
-    let mut uri = vec![];
-    uri.extend(vec![b'a'; 64]);
-    uri.extend(b"://localhost/");
-
-    let uri = String::from_utf8(uri).unwrap();
-    let uri: Uri = uri.parse().unwrap();
-
-    assert_eq!(uri.scheme_str().unwrap().len(), 64);
+    assert_eq!(uri.scheme_str().unwrap().len(), 256);
 }
 
 #[test]

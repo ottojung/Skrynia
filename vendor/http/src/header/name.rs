@@ -1095,8 +1095,7 @@ fn parse_hdr<'a>(
                 }
             }
         }
-        SCRATCH_BUF_OVERFLOW..=super::MAX_HEADER_NAME_LEN => Ok(HdrName::custom(data, false)),
-        _ => Err(InvalidHeaderName::new()),
+        _ => Ok(HdrName::custom(data, false)),
     }
 }
 
@@ -1239,7 +1238,7 @@ impl HeaderName {
             };
         }
 
-        if name_bytes.is_empty() || name_bytes.len() > super::MAX_HEADER_NAME_LEN || {
+        if name_bytes.is_empty() || {
             let mut i = 0;
             loop {
                 if i >= name_bytes.len() {
@@ -1627,7 +1626,6 @@ fn eq_ignore_ascii_case(lower: &[u8], s: &[u8]) -> bool {
 // Utility functions for MaybeUninit<>. These are drawn from unstable API's on
 // MaybeUninit<> itself.
 const SCRATCH_BUF_SIZE: usize = 64;
-const SCRATCH_BUF_OVERFLOW: usize = SCRATCH_BUF_SIZE + 1;
 
 fn uninit_u8_array() -> [MaybeUninit<u8>; SCRATCH_BUF_SIZE] {
     let arr = MaybeUninit::<[MaybeUninit<u8>; SCRATCH_BUF_SIZE]>::uninit();
@@ -1667,35 +1665,21 @@ mod tests {
         }
     }
 
-    const ONE_TOO_LONG: &[u8] = &[b'a'; super::super::MAX_HEADER_NAME_LEN + 1];
+    const LONG_NAME: &[u8] = &[b'a'; 70_000];
 
     #[test]
-    fn test_invalid_name_lengths() {
+    fn test_long_name_lengths() {
         assert!(
             HeaderName::from_bytes(&[]).is_err(),
             "zero-length header name is an error",
         );
 
-        let long = &ONE_TOO_LONG[0..super::super::MAX_HEADER_NAME_LEN];
+        let long_str = std::str::from_utf8(LONG_NAME).unwrap();
 
-        let long_str = std::str::from_utf8(long).unwrap();
         assert_eq!(HeaderName::from_static(long_str), long_str); // shouldn't panic!
 
-        assert!(
-            HeaderName::from_bytes(long).is_ok(),
-            "max header name length is ok",
-        );
-        assert!(
-            HeaderName::from_bytes(ONE_TOO_LONG).is_err(),
-            "longer than max header name length is an error",
-        );
-    }
-
-    #[test]
-    #[should_panic]
-    fn test_static_invalid_name_lengths() {
-        // Safety: ONE_TOO_LONG contains only the UTF-8 safe, single-byte codepoint b'a'.
-        let _ = HeaderName::from_static(unsafe { std::str::from_utf8_unchecked(ONE_TOO_LONG) });
+        let name = HeaderName::from_bytes(LONG_NAME).expect("long header name is representable");
+        assert_eq!(name.as_str(), long_str);
     }
 
     #[test]
@@ -1891,5 +1875,10 @@ mod tests {
         HeaderName::from_lowercase(&[b'A'; 100]).unwrap_err();
         HeaderName::from_lowercase(&[0x1; 100]).unwrap_err();
         HeaderName::from_lowercase(&[0xFF; 100]).unwrap_err();
+        let long = vec![b'a'; 70_000];
+        assert_eq!(
+            HeaderName::from_lowercase(&long).unwrap().as_str().len(),
+            long.len()
+        );
     }
 }

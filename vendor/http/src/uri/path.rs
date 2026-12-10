@@ -4,17 +4,17 @@ use std::{cmp, fmt, hash, str};
 
 use bytes::Bytes;
 
-use super::{ErrorKind, InvalidUri, MAX_LEN};
+use super::{ErrorKind, InvalidUri};
 use crate::byte_str::ByteStr;
 
 /// Represents the path component of a URI
 #[derive(Clone)]
 pub struct PathAndQuery {
     pub(super) data: ByteStr,
-    pub(super) query: u16,
+    pub(super) query: usize,
 }
 
-const NONE: u16 = u16::MAX;
+const NONE: usize = usize::MAX;
 
 impl PathAndQuery {
     // Not public while `bytes` is unstable.
@@ -26,7 +26,7 @@ impl PathAndQuery {
         } = scan_path_and_query(&src)?;
 
         if let Some(i) = fragment {
-            src.truncate(i as usize);
+            src.truncate(i);
         }
 
         let data = if is_maybe_not_utf8 {
@@ -135,7 +135,7 @@ impl PathAndQuery {
         let ret = if self.query == NONE {
             &self.data[..]
         } else {
-            &self.data[..self.query as usize]
+            &self.data[..self.query]
         };
 
         if ret.is_empty() {
@@ -185,7 +185,7 @@ impl PathAndQuery {
             None
         } else {
             let i = self.query + 1;
-            Some(&self.data[i as usize..])
+            Some(&self.data[i..])
         }
     }
 
@@ -403,8 +403,8 @@ impl PartialOrd<PathAndQuery> for String {
 // =====
 
 struct Scanned {
-    query: u16,
-    fragment: Option<u16>,
+    query: usize,
+    fragment: Option<usize>,
     is_maybe_not_utf8: bool,
 }
 
@@ -475,10 +475,6 @@ const fn scan_path_and_query(bytes: &[u8]) -> Result<Scanned, ErrorKind> {
         return Err(ErrorKind::Empty);
     }
 
-    if bytes.len() > MAX_LEN {
-        return Err(ErrorKind::TooLong);
-    }
-
     if bytes.len() == 1 && bytes[0] == b'*' {
         return Ok(Scanned {
             query,
@@ -496,12 +492,12 @@ const fn scan_path_and_query(bytes: &[u8]) -> Result<Scanned, ErrorKind> {
             CLASS_VALID => {}
             CLASS_QUERY => {
                 debug_assert!(query == NONE);
-                query = i as u16;
+                query = i;
                 i += 1;
                 break;
             }
             CLASS_FRAGMENT => {
-                fragment = Some(i as u16);
+                fragment = Some(i);
                 break;
             }
             CLASS_HIGH => {
@@ -521,7 +517,7 @@ const fn scan_path_and_query(bytes: &[u8]) -> Result<Scanned, ErrorKind> {
                     is_maybe_not_utf8 = true;
                 }
                 CLASS_FRAGMENT => {
-                    fragment = Some(i as u16);
+                    fragment = Some(i);
                     break;
                 }
                 _ => return Err(ErrorKind::InvalidUriChar),
@@ -681,18 +677,20 @@ mod tests {
     }
 
     #[test]
-    fn rejects_too_long_path_and_query() {
-        let path = format!("/{}?query", "a".repeat(MAX_LEN));
-        let err = PathAndQuery::try_from(path).expect_err("reject overly long path and query");
-        assert_eq!(err.0, ErrorKind::TooLong);
+    fn accepts_path_and_query_beyond_former_u16_index() {
+        let path = format!("/{}?{}", "a".repeat(70_000), "b".repeat(70_000));
+        let path_and_query =
+            PathAndQuery::try_from(path.as_str()).expect("accept long path and query");
+        assert_eq!(path_and_query.path().len(), 70_001);
+        assert_eq!(path_and_query.query().unwrap().len(), 70_000);
     }
 
     #[test]
-    fn accepts_max_length_path_and_query() {
-        let path = format!("/{}?", "a".repeat(MAX_LEN - 2));
-        let path_and_query = PathAndQuery::try_from(path).expect("accept maximum length");
-        assert_eq!(path_and_query.as_str().len(), MAX_LEN);
-        assert_eq!(path_and_query.query(), Some(""));
+    fn accepts_fragment_beyond_former_u16_index() {
+        let path = format!("/{}#fragment", "a".repeat(70_000));
+        let path_and_query = PathAndQuery::try_from(path.as_str()).expect("accept long path");
+        assert_eq!(path_and_query.path().len(), 70_001);
+        assert_eq!(path_and_query.as_str(), &path[..70_001]);
     }
 
     #[test]
