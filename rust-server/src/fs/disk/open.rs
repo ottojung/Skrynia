@@ -6,6 +6,12 @@ pub fn open_disk(
     rel: &std::path::Path,
     mode: DiskMode,
 ) -> Result<Entry, &'static str> {
+    // Create/exclusive/truncate mutate the file at open time, so they
+    // require a usable access mode; otherwise the mutation would happen
+    // through a descriptor that can neither read nor write.
+    if !mode.read && !mode.write && (mode.create || mode.exclusive || mode.truncate) {
+        return Err("invalid");
+    }
     let mut flags = libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_NONBLOCK;
     if mode.read && mode.write {
         flags |= libc::O_RDWR;

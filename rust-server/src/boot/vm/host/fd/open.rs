@@ -7,8 +7,10 @@ fn mode(bits: u32) -> crate::fs::disk::DiskMode {
 }
 #[rustfmt::skip]
 fn check_mode(path: &[u8], m: crate::fs::disk::DiskMode) -> Result<Option<crate::fs::RootKind>, i32> {
-    let w = m.write || m.create || m.exclusive || m.truncate;
-    if !m.read && !w { return Err(crate::boot::vm::host::memory::E_NOSUP); }
+    if !m.read && !m.write {
+        if m.create || m.exclusive || m.truncate { return Err(crate::boot::vm::host::memory::E_INVAL); }
+        return Err(crate::boot::vm::host::memory::E_NOSUP);
+    }
     super::super::fs_root::resolve(path)
 }
 #[rustfmt::skip]
