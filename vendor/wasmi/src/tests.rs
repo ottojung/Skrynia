@@ -143,3 +143,50 @@ where
         assert_eq!(trap, expected)
     }
 }
+
+/// A reference payload above `u32::MAX` is still a non-null reference.
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn ref_is_null_observes_the_full_host_width_payload() {
+    use crate::{
+        AsContext, Caller, ExternRef, Func, Linker, Module, Nullable, Store, core::RawRef,
+    };
+
+    let engine = Engine::default();
+    let mut store = <Store<()>>::new(&engine, ());
+    let mut linker = <Linker<()>>::new(&engine);
+    let host_ref = Func::wrap(&mut store, |caller: Caller<()>| -> Nullable<ExternRef> {
+        Nullable::<ExternRef>::from_raw_parts(RawRef::from(1_usize << 32), caller.as_context())
+    });
+    linker.define("env", "host_ref", host_ref).unwrap();
+    let wasm = r#"
+        (module
+            (import "env" "host_ref" (func $host_ref (result externref)))
+            (global $g (mut externref) (ref.null extern))
+            (table $t 1 externref)
+            (func (export "direct") (result i32)
+                (ref.is_null (call $host_ref)))
+            (func (export "global") (result i32)
+                (global.set $g (call $host_ref))
+                (ref.is_null (global.get $g)))
+            (func (export "table") (result i32)
+                (table.set $t (i32.const 0) (call $host_ref))
+                (ref.is_null (table.get $t (i32.const 0))))
+            (func (export "select") (result i32)
+                (ref.is_null
+                    (select (result externref)
+                        (call $host_ref) (ref.null extern) (i32.const 1))))
+            (func (export "branch") (result i32)
+                (ref.is_null
+                    (block (result externref) (br 0 (call $host_ref))))))"#;
+    let module = Module::new(&engine, wasm).unwrap();
+    let instance = linker.instantiate_and_start(&mut store, &module).unwrap();
+    for name in ["direct", "global", "table", "select", "branch"] {
+        let is_null = instance
+            .get_typed_func::<(), i32>(&store, name)
+            .unwrap()
+            .call(&mut store, ())
+            .unwrap();
+        assert_eq!(is_null, 0, "`ref.is_null` truncated `{name}` payload");
+    }
+}
