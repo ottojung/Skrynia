@@ -169,7 +169,9 @@ code from section 2 on failure (trap, type mismatch, bounds, invalid code).
 `function = -1` means no supplied function and requires `arg0 = arg1 = 0`;
 `function >= 0` is an index into the evaluator-supplied function table and
 binds the child's single function import to that originating-context function
-after exact type validation. The entrypoint is either an exported
+after exact type validation. That table is the evaluator module's exported
+table named `__indirect_function_table`; `function` is an element index in it.
+The entrypoint is either an exported
 `_start () -> ()` or the module start section, not both. Validate entrypoint
 and binding before instantiation, so invalid entrypoints cannot execute
 a start section. Trap/instantiation failure returns -5; invalid selectors,
