@@ -192,6 +192,13 @@ eval-depth, fuel or other discretionary limits. Actual host/hardware and ABI
 representation limits and existing upstream defaults are acceptable; do not
 add code to bypass them. Memory safety, validation and correct failure semantics remain. See the authoritative userland-resource-metering intent record.
 
+Allocation failure is not uniformly converted into a guest-visible error.
+Under the release profile's `panic = "abort"`, infallible allocations in the
+engine, HTTP transport and host scratch buffers terminate the process when
+the host cannot supply memory. This is the host's out-of-memory failure mode,
+not a kernel-selected resource limit; fallible sites return an error where the
+surrounding operation defines one.
+
 **Current engine representation.** The kernel executes on Wasmi 2.0.5 with
 `memory64`, SIMD, validation and portable dispatch enabled. Wasmi keeps the
 value stack and call frames on the heap: the value stack grows with
