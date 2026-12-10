@@ -23,14 +23,12 @@ evaluating a child requires the evaluator's exported memory. Do not copy data be
 memories implicitly or grow them for callbacks.
 
 Remove eval_delegate, eval_buffered, fs_delegate_scope and kernel-specific
-callback protocols. Finalize function-selector encoding, entrypoint and
-result/error conventions before implementing the ABI. A caller table index
-and reserved no-function value are the working proposal, not a fixed ABI.
-Resource metering and execution budgets are outside the native kernel contract.
+callback protocols. The concrete selector, entrypoint and result/error conventions
+are documented as integration choices in ../v3/target-abi.md, not additional
+owner requirements. Resource metering and execution budgets are outside
+the native kernel contract.
 
 Sequential evaluations must not permanently accumulate instances in a
-long-lived store. Separate child stores borrowing the suspended parent
-with generic typed host trampolines are an experimentally validated
-candidate, not a required engine architecture.
-
-This supersedes the prior multiple-function binding-array design.
+long-lived store. The current implementation uses separate child stores
+and typed host trampolines; the requirement concerns observable
+machine semantics, not a particular engine architecture.

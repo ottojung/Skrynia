@@ -1,35 +1,26 @@
 use super::handle::Fd;
+use std::collections::HashMap;
 
-pub(super) const MAX_FDS: usize = 1 << 16;
-
-pub(super) enum Slot<T> {
-    Retired,
-    Free { next: Option<usize>, tag: u32 },
-    Live { tag: u32, val: T },
-}
-
+// Issue nonnegative i32 identifiers once per table. Only live descriptors
+// occupy entries; closing a descriptor releases its resource and metadata.
 pub struct Table<T> {
-    pub(super) slots: Vec<Slot<T>>,
-    pub(super) free: Option<usize>,
+    pub(super) live: HashMap<Fd, T>,
+    next: u32,
 }
 
 impl<T> Table<T> {
     pub fn new() -> Self {
         Self {
-            slots: Vec::new(),
-            free: None,
+            live: HashMap::new(),
+            next: 0,
         }
     }
     pub fn insert(&mut self, val: T) -> Result<Fd, &'static str> {
-        if let Some(i) = self.free {
-            return Ok(self.reuse(i, val));
-        }
-        let i = self.slots.len();
-        if i >= MAX_FDS {
-            return Err("limit");
-        }
-        self.slots.push(Slot::Live { tag: 1, val });
-        Ok(Fd::new(i as u32, 1))
+        let fd = Fd(i32::try_from(self.next).map_err(|_| "limit")?);
+        self.live.try_reserve(1).map_err(|_| "nospace")?;
+        self.live.insert(fd, val);
+        self.next += 1;
+        Ok(fd)
     }
 }
 

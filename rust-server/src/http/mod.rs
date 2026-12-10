@@ -1,5 +1,4 @@
 mod flow;
-mod gate;
 mod handle;
 mod input;
 mod output;
@@ -8,3 +7,4 @@ mod respond;
 mod router;
 mod term;
 pub use router::router;
+pub(crate) use router::router_with_tracker;

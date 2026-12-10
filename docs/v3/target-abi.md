@@ -58,19 +58,10 @@ allocation, copying between instances, or memory growth is performed.
 Operator-defined named FFI imports in namespace `syscall` are additional
 functions with provider-defined integer signatures (section 6).
 
-**Reference implementation note (2026-11-30; not an ABI quota).**
-`secure_random_bits(dst, bits)` uses the full unsigned bit count and
-validates the complete `ceil(bits / 8)` destination range, including for
-zero bits, before requesting entropy. On success it returns zero and
-clears the unused high bits of the final byte when the count is not byte
-aligned. The current Rust implementation retains its existing 64 MiB
-host scratch-allocation guard: after a successful buffer preflight, a
-larger request returns -7. Scratch-allocation or entropy-source failure
-returns -5; the destination is not modified on failure. This bound is a
-reference-implementation host-safety choice, not a limit on logical
-shared RAM, a new fixed ABI signature, or userland resource metering.
-See `rust-server/src/boot/vm/host/sys.rs` and the deterministic
-`rust-server/src/sys/random_guard_tests.rs` boundary regression.
+`secure_random_bits(dst, bits)` uses the full unsigned bit count and validates
+the complete destination range before requesting entropy. On success it clears
+unused high bits of the final byte. Actual allocation or entropy-source failure
+is -5; no artificial scratch allocation ceiling is part of the contract.
 
 ## 2. Descriptor bytes, errors, EOF and relative seek
 
@@ -90,15 +81,18 @@ Writes to RAM do not implicitly resize it. At the end of the allocated RAM
 a nonempty write with no progress reports a bounds error; a short write
 that reaches the end returns its count. A read at or beyond RAM EOF (e.g.
 after a concurrent shrink) returns 0. Transport-level errors may have
-irreversibly consumed input outside the accepted stream limit; they are
-not successful reads. Ordinary disk write durability still requires sync.
+irreversibly consumed input; they are not successful reads. Ordinary disk write durability still requires sync.
 
 **[K0-CHOICE] Scalar encoding.** Negative results are errors, nonnegative
 results are values or success status. Codes: `-1` EOF, `-2` EBADF, `-3` EINVAL
 (including byte/operand out of range), `-4` ENOTSUP, `-5` EIO, `-6` ERANGE
 (overflow/underflow), `-7` bounds violation, `-8` ENOENT (genuine absence of a
 qualified path only; distinct from `-2` EBADF and `-5` EIO). Status-only operations return `0`.
-A closed or unknown descriptor returns `-2`; a live descriptor that does not
+Descriptor identities are not reused within one invocation: the existing
+nonnegative i32 handle representation and non-aliasing semantics imply
+exhaustion only after all representable identities have been issued, not
+a separate count of live resources. A closed or unknown descriptor returns
+`-2`; a live descriptor that does not
 support the requested operation returns `-4` (after any required buffer or
 operand preflight). In particular, directory iteration requires a directory,
 and truncation is unsupported on directories and transport streams.
@@ -125,9 +119,9 @@ There is exactly one unpartitioned, dynamically resizable shared RAM object.
 `truncate` grows with zero-initialized bytes and shrinks by discarding the
 tail. The sparse reference implementation does not impose the former 64 MiB
 logical limit: the largest supported size is i64::MAX bytes because seek
-returns a nonnegative i64 position. Physical page allocation can fail.
-Host-side path staging remains bounded independently of RAM size.
-These are implementation choices, not application resource metering.
+returns a nonnegative i64 position. Truncation beyond this range returns `-6`
+without resizing. Physical page allocation can fail.
+This is an ABI representation boundary, not a resource quota.
 Ordinary reads/writes guarantee individual byte atomicity and disjoint
 writes do not erase one another; no global RAM mutex is required. Allocation,
 protection and synchronization protocols belong to software.
@@ -144,17 +138,26 @@ failed observations also acquire. No CAS buffer and no multi-byte CAS.
 `open_disk`, `mkdir`, `exists`, `is_dir`, `delete`, `rename` and
 `open_directory` must begin with exactly one namespace token, `user/` or
 `operator/`. The token alone selects that root; the kernel strips it and
-applies the unchanged relative-path grammar (no absolute paths, `..`, `//`,
-trailing slash, NUL or relative suffixes over 4096 bytes). Unqualified paths,
-token escapes and cross-token renames are rejected with `-3`; there is no
-implicit default, overlay or fallback between the two physically distinct roots.
-A native filesystem caller may supply a matching explicit root constraint;
-it cannot redirect the path's namespace token. Never
+applies the UTF-8 relative-path grammar (no absolute paths, `..`, `//`,
+trailing slash or NUL). Path lengths are not artificially capped; actual host
+filesystem and representation limits apply. Unqualified paths and token
+escapes are rejected with `-3`; there is no implicit default, overlay or
+fallback between the two physically distinct roots. Both rename operands
+select their own roots; the host's single atomic rename operation is used.
+An actual host cross-device error (EXDEV) returns `-4`, never an emulated
+copy. A native filesystem caller may supply an explicit matching root
+argument for both operands; it cannot redirect either namespace token. Never
 treat `-8` (the only genuine ENOENT code), `-5` EIO or `-2` EBADF as absence of
 a path. `open_directory("user/.")` or `open_directory("operator/.")` opens that
 namespace root, and `sync` on that descriptor requests directory durability
 for top-level creation, deletion and rename, with no relaxation of path
-confinement or parent traversal. This is a recorded implementation choice,
+confinement or parent traversal. `open_disk` requires read or write access;
+create, exclusive or truncate flags without either access flag return `-3`
+without changing disk state. An empty mode returns `-4`. `next_entry` returns
+the length of the raw host name bytes, excluding `.` and `..`, or zero at end.
+A too-small buffer returns `-7` without consuming the entry. Host names not
+valid UTF-8 can be listed but cannot be used as ABI path operands.
+This is a recorded implementation choice,
 not a separate owner approval.
 
 ## 4. Generic single-function eval
@@ -171,7 +174,7 @@ no implicit linear-memory copying or growth.
 **[K0-CHOICE] Eval conventions.** `eval` returns `0` on success and a negative
 code from section 2 on failure (trap, type mismatch, bounds, invalid code).
 `function = -1` means no supplied function and requires `arg0 = arg1 = 0`;
-`function >= 0` is an index into the evaluator-supplied function table and
+`function >= 0` is an index into the evaluator’s exported `__indirect_function_table` and
 binds the child's single function import to that originating-context function
 after exact type validation. The entrypoint is either an exported
 `_start () -> ()` or the module start section, not both. Validate entrypoint
@@ -181,15 +184,24 @@ import types and entrypoints return -3. `arg0`/`arg1` are reserved when a
 function is supplied; they are not injected into its arguments. No owner
 decision assigns them further semantics. Results reach callers through shared
 RAM or the supplied function, not through the eval result.
-Each child uses a fresh store borrowing the suspended parent via a typed
-scalar trampoline. The originating function executes in its own context,
-and sequential evaluations do not accumulate instances.
+Each child uses a fresh store borrowing the suspended parent through a typed
+scalar trampoline. The originating function executes in its own context;
+sequential evaluations do not accumulate instances.
 
-Wasmtime fuel, epoch deadlines, store resource limits and aggregate fuel
-transfer are not part of this ABI. Measurement, metering, budgets and quotas
-are outside the native kernel contract. Kernel bounds checks, memory safety,
-host allocation failures and error handling remain mandatory and are distinct
-from application metering.
+Compilation and execution use ordinary upstream engine limits and defaults.
+The kernel does not add resource or security policy or circumvent existing
+limits. Validation, checked arithmetic, memory safety and defined error
+semantics remain required. See the userland-resource-metering intent record.
+
+The implementation uses upstream Wasmtime 27 with memory64 enabled for the
+ABI. The default WebAssembly stack guard, validator limits and host stack
+remain. Nested evaluation uses native calls; exhaustion of the host stack
+can terminate the process, rather than guarantee successful evaluation or
+a recoverable Wasm trap. No additional stack machinery or policy is provided.
+HTTP uses the upstream Axum/Hyper parser and Tokio executor defaults; outbound
+FFI uses reqwest defaults (with redirects, retries and proxy disabled to
+preserve call semantics). JSON discovery is subject to its parser's defaults.
+These are implementation constraints, not fixed ABI limits.
 
 ## 5. Removed inventory
 

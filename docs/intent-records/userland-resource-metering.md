@@ -1,23 +1,23 @@
 $id-1891053258346578
-title: No native resource metering or execution budgets
-date: 2026/11/26
+title: Simple generic kernel without added resource or security policy
+date: 2026/12/10
 source: @ottojung
 kind: requirement
 
-The native kernel must not implement resource measurement, metering,
-execution budgets or quota policies, including through Wasmtime's
-resource-limiting facilities.
+The goal is simplicity of the kernel implementation, not unboundedness of
+every operation. The kernel provides generic execution APIs and machine
+semantics; resource and application security policy belong to software
+running on it.
 
-Do not design the new kernel ABI around Wasmtime fuel, instruction
-budgets, epoch-based deadlines, store resource limits or aggregate
-fuel transfer between nested evaluations. Remove existing
-Wasmtime-specific metering and execution-limit requirements from the
-target design. No downstream execution or metering design is prescribed.
-Kernel memory safety, bounds checking, correct error handling, and
-ordinary host resource/allocation failures remain distinct from
-application resource metering. No guarantee of termination or bounded
-resource consumption is implied for unrestricted native eval.
+Do not introduce kernel-specific artificial resource limits. Existing
+limits and defaults of upstream dependencies, the host and the ABI are
+acceptable. Do not add code, override defaults, or patch/fork dependencies
+solely to circumvent their existing limits. Prefer ordinary upstream
+implementations and default configurations. Keep genuine correctness
+fixes, including memory safety, validation, checked arithmetic, descriptor
+identity, durability and defined machine semantics.
 
-This supersedes previous proposals for kernel-level fuel accounting,
-host-work budgets and Wasmtime execution limits. It describes the
-desired design, not the current implementation.
+The kernel exposes operator-selected virtual storage roots, not host
+administration. Do not add application authorization or discretionary
+permission policy. Tests should exercise the supported machine semantics,
+not demand arbitrary unboundedness or defeat existing defaults.

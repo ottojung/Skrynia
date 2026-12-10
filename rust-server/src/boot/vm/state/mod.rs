@@ -1,6 +1,8 @@
 mod cache;
+mod origin;
 mod vm;
-pub use cache::{Cache, MAX_MODULE_BYTES};
+pub use cache::Cache;
+pub use origin::Origin;
 use std::sync::Arc;
 
 pub struct Vm {
@@ -9,5 +11,5 @@ pub struct Vm {
     pub ram: Arc<crate::ram::Ram>,
     pub fds: crate::fs::table::Table<crate::fs::store::Item>,
     pub cache: Arc<Cache>,
-    pub depth: u32,
+    pub origin: Origin,
 }

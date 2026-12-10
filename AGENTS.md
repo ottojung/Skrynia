@@ -17,8 +17,19 @@ The implementation must fit in a maintainer's head. Prefer small explicit module
   the archive. `make source-check` rejects known obsolete paths and API claims.
 - Every Rust source (including lint/test code) must have at most 50 nonblank, noncomment code lines. Every directory under Rust source/lint/test trees may have at most 10 direct entries, files and directories combined. Local Rust imports must stay within sibling modules. Apply unmodified default `rustfmt`, and enforce the rules mechanically with Ivanka's source linter, `cargo fmt --all -- --check`, and strict Clippy checks.
 - Test changes against isolated temporary data. Never modify deployed data as part of development or CI. Use reversible releases and explicit operational review.
-- Keep dependencies minimal. Prefer standard-library facilities.
+- Keep dependencies minimal. Prefer standard-library facilities. Retain upstream
+  upstream dependencies without local patches unless a genuine correctness
+  defect requires a narrowly scoped, documented fix.
 - Before committing, run the test suite and ensure it passes.
+
+## Kernel Policy Boundary
+
+The founder requirement `docs/intent-records/userland-resource-metering.md`
+applies to every native execution path and dependency configuration. Do not
+add kernel-specific resource or security policy limits. Accept upstream,
+host and ABI defaults; do not add code or patches solely to bypass them.
+Prefer simplicity and upstream code. Preserve genuine correctness fixes.
+Do not add performance work.
 
 ## Testing Requirements
 

@@ -12,7 +12,7 @@ async fn terminal_error_never_waits_for_a_full_data_queue() {
     drop(tx);
 
     let pump = tokio::spawn(async { Ok(()) });
-    let worker = tokio::spawn(async { Err(-5) });
+    let worker = tokio::task::spawn_blocking(|| Err(-5));
     timeout(Duration::from_secs(1), supervise(pump, worker, terminal))
         .await
         .expect("terminal reporting must not wait for reader");

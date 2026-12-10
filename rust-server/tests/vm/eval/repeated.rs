@@ -42,6 +42,6 @@ fn repeated_children_do_not_accumulate_instances() {
     assert_eq!(
         r.kernel.cached_modules(),
         1,
-        "compile cache is bounded by bytes"
+        "identical modules are memoized once"
     );
 }

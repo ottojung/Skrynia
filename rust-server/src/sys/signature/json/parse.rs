@@ -31,13 +31,9 @@ pub fn from_version(value: &serde_json::Value) -> Result<BTreeMap<String, Signat
 
 fn parse(value: &serde_json::Value) -> Result<BTreeMap<String, Signature>, String> {
     let list = value.as_array().ok_or("syscalls must be an array")?;
-    if list.len() > 256 {
-        return Err("syscall list too long".into());
-    }
     let mut result = BTreeMap::new();
     for item in list {
         let name = item["name"].as_str().ok_or("missing syscall name")?;
-        crate::sys::extensions::check_name(name)?;
         let params = notation(&item["params"])?;
         let results = notation(&item["results"])?;
         let signature = Signature::new(&params, &results)?;

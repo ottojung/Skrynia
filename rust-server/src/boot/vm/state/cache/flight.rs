@@ -23,7 +23,7 @@ impl Flight {
         while !g.done {
             g = self.cv.wait(g).unwrap_or_else(|e| e.into_inner());
         }
-        g.result.clone().unwrap_or(Err("limit"))
+        g.result.clone().unwrap_or(Err("io"))
     }
     pub fn finish(&self, r: Result<wasmtime::Module, &'static str>) {
         let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());

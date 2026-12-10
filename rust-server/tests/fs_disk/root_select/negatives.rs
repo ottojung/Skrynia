@@ -36,19 +36,3 @@ fn root_token_cannot_be_shadowed_or_redirected() {
     assert!(s.exists(Some(RootKind::Operator), b"user/x").is_err());
     assert!(s.exists(Some(RootKind::User), b"operator/x").is_err());
 }
-
-#[test]
-fn cross_root_rename_cannot_move_private_data() {
-    let (dir, k) = setup("k11-cross-root");
-    let s = k.fs();
-    std::fs::write(dir.join("operator/private"), b"private").unwrap();
-    assert!(
-        s.rename(None, b"operator/private", b"user/private")
-            .is_err()
-    );
-    assert_eq!(
-        std::fs::read(dir.join("operator/private")).unwrap(),
-        b"private"
-    );
-    assert!(!dir.join("user/private").exists());
-}

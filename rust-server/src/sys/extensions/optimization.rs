@@ -1,7 +1,6 @@
 mod context;
 mod link;
 
-use super::check_name;
 use crate::Signature;
 use std::sync::Arc;
 use wasmtime::Val;
@@ -29,7 +28,6 @@ impl EquivalentCall {
     }
 
     fn build(name: &str, signature: Signature, link: link::Link) -> Result<Self, String> {
-        check_name(name)?;
         Ok(Self {
             name: name.into(),
             signature,

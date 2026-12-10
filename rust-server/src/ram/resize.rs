@@ -4,7 +4,10 @@ use std::sync::atomic::Ordering;
 impl Ram {
     pub fn truncate(&self, size: u64) -> Result<(), &'static str> {
         if size > MAX_RAM_BYTES {
-            return Err("nospace");
+            // Logical oversize beyond the i64 seek representation is a
+            // range error (-6 via map_fs), not an allocation failure;
+            // genuine page-allocation failure keeps reporting "nospace".
+            return Err("overflow");
         }
         // Serialize size changes only. Retained pages are never copied or replaced.
         let _guard = self.resize.lock().unwrap();

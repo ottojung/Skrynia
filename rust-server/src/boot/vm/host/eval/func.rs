@@ -15,6 +15,7 @@ pub fn select(
     let table = c
         .get_export("__indirect_function_table")
         .and_then(|e| e.into_table())
+        .or(c.data().origin.table)
         .ok_or(-3)?;
     let value = table.get(&mut *c, index as u64).ok_or(-3)?;
     let wasmtime::Ref::Func(Some(func)) = value else {

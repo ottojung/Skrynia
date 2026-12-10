@@ -39,10 +39,7 @@ impl Fs {
     ) -> Result<(), &'static str> {
         let (kind, a) = self.target(root, old)?;
         let (other, b) = self.target(root, new)?;
-        if other != kind {
-            return Err("root");
-        }
-        crate::fs::node::rename(self.root(kind), &a, &b)
+        crate::fs::node::rename(self.root(kind), &a, self.root(other), &b)
     }
     pub fn is_dir(&self, root: Option<RootKind>, p: &[u8]) -> Result<bool, &'static str> {
         let (kind, rel) = self.target(root, p)?;

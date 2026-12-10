@@ -26,9 +26,13 @@ impl Stream {
                 return if errno == 0 { Ok(None) } else { Err("io") };
             }
             let name = unsafe { CStr::from_ptr((*ent).d_name.as_ptr()) };
-            let s = name.to_str().map_err(|_| "invalid")?;
-            if s != "." && s != ".." {
-                return Ok(Some(s.as_bytes().to_vec()));
+            // Host directory names are byte strings. Return them unchanged
+            // (only "." and ".." are skipped): filtering on UTF-8 here would
+            // consume the entry in readdir and lose it, because peek_len in
+            // next.rs can only retain a name that next() actually returns.
+            let bytes = name.to_bytes();
+            if bytes != b"." && bytes != b".." {
+                return Ok(Some(bytes.to_vec()));
             }
         }
     }

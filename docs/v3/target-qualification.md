@@ -16,7 +16,9 @@ head. No result is reported from a dirty or unpushed checkout.
 1. **Static boundary:** `make source-check`, `cargo fmt --all -- --check`,
    source linter (50 code lines/file, 10 entries/dir, sibling-only imports),
    strict Clippy (`correctness`, `suspicious`, `perf`, `complexity`).
-   No obsolete imports, no native fuel/epoch/resource-limit machinery, no
+   No obsolete imports, no artificial compilation, execution, transport, FFI,
+   descriptor or filesystem policy limits added by the kernel; accept existing
+   dependency defaults and do not circumvent them with extra code. No
    superseded API claims presented as current, and no old shared-RAM-pointer
    ABI shims.
 2. **ABI conformance:** fixed 21-function inventory from `target-abi.md`;
@@ -30,7 +32,9 @@ head. No result is reported from a dirty or unpushed checkout.
    child memory; private eval code snapshots; arbitrary typed named FFI with discovery and no replay.
 3. **Failure and durability:** bounds, EOF, invalid operands, descriptor and
    path errors, trap recovery, crash/restart durability of directory
-   mutations, host-safe out-of-resource failures.
+   mutations, actual out-of-resource failures and supported valid operations.
+   Do not require exceeding existing dependency defaults, exhaustion of the
+   host or benchmarks.
 4. **Integration:** exact kernel head, generic typed-discovery and execution
    interoperability tests on a disposable instance, and independent review.
    The copy signature remains owner-unresolved and is not a gate artifact.

@@ -24,12 +24,9 @@ application operations.
 Each request creates a fresh root instance and an independent descriptor
 table. The kernel supplies a read-only input stream and write-only output
 stream. Input is pulled incrementally through bounded transport buffers; it
-is not copied into global RAM or WASM memory. For `Transfer-Encoding: chunked`
-requests the transport completes a bounded preflight of the entire request
-body (size, per-chunk inactivity and total deadline) before starting the root,
-so an oversized or broken chunked stream cannot be masked by early root output;
-this is the documented exception to incremental input delivery. Known-length
-bodies remain duplex, with output available before request EOF. Output bytes are streamed
+is not copied into global RAM or WASM memory. All HTTP request transfer encodings use
+the same streaming input descriptor; no whole-body admission preflight.
+Output bytes are streamed
 incrementally, with bounded backpressure. The root may explicitly close
 either descriptor; all request-local descriptors are released when the
 invocation finishes.
@@ -42,19 +39,10 @@ an error, not fabricated EOF. Neither an uncertain effect nor partial output
 is retried by the kernel. Application-level failures are userland response
 bytes, not kernel routing decisions.
 
-The reference transport admits 16 concurrent execution requests and rejects
-new requests with 503 while no permit is available. It bounds request bytes
-(`SKRYNIA_MAX_REQUEST_BYTES`, default 16 MiB) and transport inactivity/total
-times (`SKRYNIA_INPUT_INACTIVITY_SECS`, `SKRYNIA_REQUEST_TOTAL_SECS`,
-`SKRYNIA_RESPONSE_TOTAL_SECS`). `SKRYNIA_REQUEST_TOTAL_SECS` is the absolute
-deadline for request-body intake, including the chunked preflight;
-`SKRYNIA_RESPONSE_TOTAL_SECS` is the absolute deadline for output, measured
-from request arrival. These are transport protections, not
-instruction metering or a guarantee that unrestricted native WASM terminates.
-At the response deadline the transport ends the HTTP first-chunk wait and
-response body stream, while the execution worker keeps its admission permit
-until it truly exits. An oversized request is rejected with 413; a transport
-error is not EOF.
+The kernel does not add request size, inactivity, deadline or concurrent-
+invocation policy. The ordinary upstream HTTP transport and executor defaults
+apply. Backpressure must not fabricate EOF or truncate successful output.
+A genuine transport error is not EOF.
 
 ## Memory and execution boundary
 
@@ -75,16 +63,18 @@ An evaluated module receives at most one explicitly supplied function; it
 has no implicit descriptors, kernel functions, filesystem scope, memories
 or tables. The function executes in its originating context. A child instance
 is destroyed after evaluation. The kernel guarantees neither termination nor
-bounded resource consumption for unrestricted evaluation. Metering and policy
-are outside the kernel contract.
+bounded resource consumption. Compilation,
+execution and all other resource/security policy belong to software; the
+kernel does not add artificial limits or circumvent existing dependency defaults.
+See the [intent record](intent-records/userland-resource-metering.md).
 
 ## Filesystem and durability
 
-The reference implementation confines filesystem operations to existing
-disjoint private roots configured by the operator. Filesystem paths are
+The reference implementation exposes the operator-configured virtual storage
+roots. The machine storage boundary is not program authorization; no forced
+permission hardening or artificial resource ceilings apply. Filesystem paths are
 qualified UTF-8 paths of the form `user/...` or `operator/...`, with no NUL,
-absolute path, parent traversal, empty segments or trailing slash, and at most
-4096 bytes. `user/.` and `operator/.` name the two root directories. Confinement
+absolute path, parent traversal, empty segments or trailing slash. No artificial length ceiling is imposed. `user/.` and `operator/.` name the two root directories. Confinement
 uses descriptor-relative traversal and rejects symlink traversal; lexical
 validation alone is insufficient.
 
@@ -96,15 +86,18 @@ mutation and ordinary disk writes are not automatically durable. Rename
 uses the host's atomic same-filesystem operation where supported. For
 durability, sync the affected file and parent directories, including the
 storage root for top-level mutations. Directory iteration does not promise
-a snapshot under concurrent mutations.
+a snapshot under concurrent mutations. It returns exact host name bytes,
+including names that cannot be expressed as UTF-8 path operands.
 
 Root selection must be explicit and consistent across reads, writes,
 existence checks, directory iteration, rename and sync. Qualification must
 include actual persisted userland writes followed by reads and restart,
 not only host-preseeded read fixtures. Selection uses the explicit namespace
 for every path operation; read/write mode does not select a different root.
-Rename must remain within one root. Genuine absence is distinct from a bad
-descriptor or an I/O failure (see the machine ABI).
+Each rename operand selects its own root. Rename uses the host's atomic
+operation; a genuine cross-device failure is not emulated by copying.
+Genuine absence is distinct from a bad descriptor or an I/O failure
+(see the machine ABI).
 
 The kernel does not implement application authentication, grants, storage
 schemas, quotas, accounting, program IDs, subscriptions or Web Push. Such

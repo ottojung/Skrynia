@@ -14,9 +14,6 @@ pub fn run_optimized(
 fn launch(
     configure: impl FnOnce() -> Result<super::extensions::Syscalls, Box<dyn std::error::Error>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    if std::env::args().nth(1).as_deref() == Some("--compile-worker") {
-        crate::boot::vm::compile::worker_main();
-    }
     let syscalls = configure()?;
     tokio::runtime::Runtime::new()?.block_on(serve(syscalls))
 }
@@ -31,8 +28,15 @@ async fn serve(syscalls: super::extensions::Syscalls) -> Result<(), Box<dyn std:
     )?;
     let addr = std::env::var("SKRYNIA_BIND").unwrap_or_else(|_| "127.0.0.1:8080".into());
     let listener = tokio::net::TcpListener::bind(&addr).await?;
-    axum::serve(listener, crate::http::router(kernel))
-        .with_graceful_shutdown(shutdown::shutdown())
-        .await?;
+    let workers = tokio_util::task::TaskTracker::new();
+    let result = axum::serve(
+        listener,
+        crate::http::router_with_tracker(kernel, workers.clone()),
+    )
+    .with_graceful_shutdown(shutdown::shutdown())
+    .await;
+    workers.close();
+    workers.wait().await;
+    result?;
     Ok(())
 }

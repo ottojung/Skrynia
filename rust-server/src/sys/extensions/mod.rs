@@ -1,7 +1,6 @@
 mod config;
 mod http;
 mod link;
-mod names;
 mod optimization;
 
 pub use optimization::EquivalentCall;
@@ -42,8 +41,4 @@ impl Syscalls {
         }
         Ok(result)
     }
-}
-
-pub(crate) fn check_name(name: &str) -> Result<(), String> {
-    names::check(name)
 }

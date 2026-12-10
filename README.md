@@ -11,14 +11,17 @@ input and output descriptors. Transfers use buffered `read`/`write` or byte `rea
 the server never puts the HTTP body in shared RAM. The root entrypoint is
 `skrynia_main(input_fd: i32, output_fd: i32) -> i32`.
 
-The fixed machine ABI includes confined filesystem operations, dynamically
+The fixed machine ABI includes virtual filesystem operations, dynamically
 resizable shared RAM with single-byte CAS, time, randomness, and generic
 evaluation of a module with zero or one explicitly supplied integer-signature
 function. Fixed ABI 3.1 imports use `skrynia_v3_1`. All buffer addresses and lengths
 refer to the caller's exported linear memory and use 64-bit integers.
 Shared RAM is accessed explicitly through descriptors; scalar-only programs
-need no memory. Allocation, application policy, metering and
-execution budgets belong to software running on the kernel.
+need no memory. Allocation, metering, execution budgets and all program security/resource
+policy belong to software
+running on the kernel. The native implementation must not impose additional
+limits beyond actual host/hardware and ABI representational boundaries; see
+[the intent record](docs/intent-records/userland-resource-metering.md).
 
 The root can also import named operator-provided functions in namespace
 `syscall`, with ordered arbitrary integer signatures. The reference server
@@ -37,7 +40,7 @@ make build
 
 ## Run an isolated kernel
 
-Supply a separately built root WASM and two existing, private, disjoint
+Supply a separately built root WASM and two existing operator-configured
 filesystem roots.
 
 ```sh

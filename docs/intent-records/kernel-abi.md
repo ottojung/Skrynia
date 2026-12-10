@@ -4,8 +4,8 @@ date: 2026/11/27
 source: @ottojung
 kind: requirement
 
-Target fixed kernel function inventory (C-like notation; proposed exact
-signatures below are the working design, subject to final ABI specification):
+Fixed kernel function inventory (C-like notation; concrete integration
+choices are specified in ../v3/target-abi.md):
 
     i32 open_ram();
     i32 open_disk(u64 path, u64 len, u32 mode);
@@ -37,24 +37,25 @@ syscall. The ABI must be versioned so older incompatible guests cannot link
 silently. read/write are bulk descriptor transfers; read1/write1 remain byte
 transfers without memory requirements.
 seek is relative and signed; input supports nonnegative shifts.
-CAS compares and conditionally replaces exactly one RAM byte. The proposed
-cas1 signature returns the observed byte directly (0..255), or a negative
-error; expected and desired must be in 0..255. The exact name and scalar
-signature remain working proposals. No CAS buffer or multi-byte CAS.
-CAS is sequentially consistent, with acquire/release synchronization of
-ordinary RAM accesses. open_directory(".") opens the selected storage
-root and allows sync of top-level directory changes.
+CAS compares and conditionally replaces exactly one RAM byte. The cas1
+signature returns the observed byte directly (0..255), or a negative
+error; expected and desired must be in 0..255. No CAS buffer or multi-byte
+CAS. CAS is sequentially consistent, with acquire/release synchronization
+of ordinary RAM accesses. Opening a selected storage root's "." with
+open_directory returns its descriptor and allows sync of top-level
+directory changes.
 eval supplies zero or one function, of any integer signature, from the
 evaluator. The kernel imposes no import name or application protocol.
-No binding array. The proposed function selector is a table index with
-a reserved no-function value; exact encoding is not yet finalized.
+No binding array. The selector uses a table index with a reserved
+no-function value; see the target ABI for the precise encoding.
 
 Remove native cas_ram_u64, invoke, eval_delegate, eval_buffered,
 fs_delegate_scope, try_mutation_lock and release_mutation_lock.
 No native registration, program-ID management or application protocols.
 Allocation, memory protection and application policy belong to software.
 
-Before implementation finalize error/EOF encodings, relative-seek return
-semantics, eval function-selector/entrypoint/result conventions, typed FFI wire encoding and
-copy semantics. Remote FFI machine-context access is explicitly deferred
-and must not block implementation. This is an intent record, not a claim about the current ABI.
+The target ABI specifies error/EOF encoding, relative-seek return semantics,
+eval conventions and typed FFI wire encoding. The optional copy signature
+and semantics remain owner-unresolved. Remote FFI machine-context access
+is explicitly deferred and must not block implementation. This record
+states requirements, not a claim of qualification.
