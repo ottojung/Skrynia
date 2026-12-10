@@ -50,7 +50,11 @@ use crate::ir::Op;
 const LEN_BUCKET0_LOG2: usize = 5;
 
 /// The maximum allowed number of functions in a [`CodeMap`].
-const MAX_FUNCS: usize = 100_000_000;
+///
+/// A function is addressed by a `u32` index, so the wasm index space is the
+/// actual representational bound. Buckets grow exponentially, so this costs
+/// only the few bucket slots between the former JS-API default and `u32::MAX`.
+const MAX_FUNCS: usize = u32::MAX as usize;
 
 /// The number of functions stored in the first bucket.
 ///
