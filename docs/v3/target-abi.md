@@ -222,6 +222,13 @@ retain their existing `u32` representation. These are residual engine
 constraints, not additional limits required by the native machine ABI
 or physical hardware; they are subject to the same intent-record review.
 Wasm module index spaces and section lengths themselves are `u32`.
+The WebAssembly table-size count is bounded by the unsigned value of its
+address type (2^32 - 1 or 2^64 - 1 elements), not by the byte capacity of
+linear memory. This is a machine semantic, not discretionary resource
+policy: see the core specification's
+[table type validation](https://webassembly.github.io/spec/core/valid/types.html#valid-tabletype)
+and [table growth](https://webassembly.github.io/spec/core/exec/modules.html#grow-table).
+
 Wasmi implements neither threads nor exception handling.
 
 The HTTP/1 connection builder disables the header-read timer. Byte buffers
