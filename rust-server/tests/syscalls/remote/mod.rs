@@ -1,3 +1,6 @@
+mod limits;
+mod representation;
+
 #[test]
 fn http_roundtrip_and_exact_result_length() {
     let expected = super::provider::wire(&[(0x32, 255)]);

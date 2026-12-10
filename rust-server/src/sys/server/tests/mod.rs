@@ -36,10 +36,3 @@ async fn request(request: Vec<u8>) -> Vec<u8> {
         .unwrap();
     response
 }
-
-#[test]
-fn header_capacity_tracks_dependency_representation() {
-    use hyper::header::HeaderMap;
-    assert!(HeaderMap::<u8>::try_with_capacity(transport::HEADER_MAP_CAPACITY).is_ok());
-    assert!(HeaderMap::<u8>::try_with_capacity(transport::HEADER_MAP_CAPACITY + 1).is_err());
-}

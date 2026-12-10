@@ -210,17 +210,19 @@ representational maxima instead of their former JS-API defaults. Wasmi
 implements neither threads nor exception handling.
 
 The HTTP/1 connection builder disables the header-read timer. Byte buffers
-and headers (including chunked trailers) are configured at the Rust byte
-allocation representation maximum, not a selected wire budget. Hyper 1.12
-preallocates parser slots and reserves one HeaderMap entry per parsed
-header before insertion. The pinned http 1.5 map has 2^15 raw slots, with
-a 3/4 usable capacity. The adapter cannot request more than that capacity
-without causing a panic even for a request with repeated names. This
-dependency representation restriction remains until parsing can use
-fallible dynamic insertion. URI and header-name representations and the
-outbound HTTP client's parser also have implementation constraints. None
-of these are limits of the native machine ABI. A dependency gap must not
-be used to justify an additional discretionary policy.
+are bounded only by the Rust allocation representation, not a selected wire
+budget. Header parser slots grow with the fields the message actually
+carries, and insertion into the HeaderMap is fallible: repeated names share a
+map entry while keeping every duplicate value, and exhausting the map's
+actual entry capacity becomes a parse error instead of a panic. Chunked
+trailers have no separate default count or byte budget beyond the same
+representation. The pinned dependencies are Hyper 1.12.0, http 1.5.0 and
+httparse 1.10.1; the vendored Hyper carries the dynamic-slot and
+fallible-insertion patch. The same patched parser serves the outbound reqwest
+client, so response headers and trailers are not capped by Hyper's former
+defaults. URI and header-name representations still have implementation
+constraints. None of these are limits of the native machine ABI. A dependency
+gap must not be used to justify an additional discretionary policy.
 
 ## 5. Removed inventory
 

@@ -1,5 +1,6 @@
-use super::provider::Discovery;
-use std::io::{BufRead, BufReader, Read, Write};
+use super::Discovery;
+use super::reply;
+use std::io::{BufRead, BufReader, Read};
 
 pub(super) fn serve(socket: &mut std::net::TcpStream, discovery: &Discovery) {
     let mut reader = BufReader::new(&mut *socket);
@@ -41,11 +42,5 @@ pub(super) fn serve(socket: &mut std::net::TcpStream, discovery: &Discovery) {
         (200, discovery.reply.as_slice(), "application/octet-stream")
     };
     drop(reader);
-    write!(
-        socket,
-        "HTTP/1.1 {status} OK\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-        body.len()
-    )
-    .unwrap();
-    socket.write_all(body).unwrap();
+    let _ = reply::write(socket, discovery, status, body, kind);
 }

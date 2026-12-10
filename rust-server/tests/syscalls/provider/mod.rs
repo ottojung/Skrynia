@@ -1,4 +1,4 @@
-use super::provider_serve::serve;
+use self::serve::serve;
 use std::net::TcpListener;
 
 #[derive(Default)]
@@ -8,6 +8,8 @@ pub(super) struct Discovery {
     pub version: Option<String>,
     pub reply: Vec<u8>,
     pub request: Option<Vec<u8>>,
+    pub response_headers: Vec<String>,
+    pub response_trailers: Option<Vec<String>>,
 }
 
 pub(super) struct Provider {
@@ -41,15 +43,7 @@ pub(super) fn start(discovery: Discovery, connections: usize) -> Provider {
     }
 }
 
-pub(super) const DOUBLE: &str =
-    r#"{"functions":[{"name":"double","params":["i32"],"results":["i32"]}]}"#;
-
-pub(super) fn wire(args: &[(u8, u64)]) -> Vec<u8> {
-    let mut bytes = vec![1, args.len() as u8];
-    for (tag, bits) in args {
-        let width = if *tag == 0x40 { 8 } else { 4 };
-        bytes.push(*tag);
-        bytes.extend_from_slice(&bits.to_le_bytes()[..width]);
-    }
-    bytes
-}
+mod data;
+mod reply;
+mod serve;
+pub(super) use data::{DOUBLE, wire};
