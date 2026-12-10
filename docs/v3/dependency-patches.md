@@ -33,7 +33,10 @@ published source revisions:
 Paths below are relative to each crate's src directory.
 
 - **wasmi:** `engine/code_map/mod.rs`, `engine/translator/func/locals.rs`
-  and `limits.rs` use representational bounds. `linker.rs` and
+  and `limits.rs` use representational bounds. `engine/translator/func/mod.rs`
+  sizes a function frame from the translator's maximum stack offset, which
+  already contains the local cells, instead of counting the locals twice.
+  `linker.rs` and
   `module/instantiate/mod.rs` expose instantiation before start execution.
   `engine/executor/handler/func.rs`, `engine/executor/mod.rs`,
   `engine/mod.rs` and `func/mod.rs` preserve the originating instance for

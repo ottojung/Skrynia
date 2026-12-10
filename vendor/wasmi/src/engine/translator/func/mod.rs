@@ -306,13 +306,13 @@ impl FuncTranslator {
 
     /// Returns the total number of stack slots used by the compiled function.
     ///
-    /// Returns `None` if the this number is out of bounds.
+    /// Returns `None` if this number is out of bounds.
     fn len_stack_slots(&self) -> Option<u16> {
-        let len_stack_slots = self
-            .stack
-            .max_stack_offset()
-            .checked_add(self.locals.len())?;
-        u16::try_from(len_stack_slots).ok()
+        // The maximum stack offset already includes the local slots:
+        // registering a local advances the temporary offset and the maximum
+        // offset together. Adding the number of locals again would count
+        // them twice, and a `v128` local occupies two cells rather than one.
+        u16::try_from(self.stack.max_stack_offset()).ok()
     }
 
     /// Returns `true` if `memory` addresses the default linear memory (Wasm index 0).
