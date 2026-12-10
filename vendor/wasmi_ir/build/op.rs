@@ -840,7 +840,8 @@ impl TableSetOp {
     }
 
     pub fn value_field(&self) -> Field {
-        let value_ty = self.value.field_ty(Ty::U32);
+        // Reference values are opaque host-sized payloads.
+        let value_ty = self.value.field_ty(Ty::U64);
         Field::new(Ident::Value, value_ty)
     }
 

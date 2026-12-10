@@ -854,14 +854,14 @@ impl From<Ireg> for bool {
 impl From<RawRef> for Ireg {
     #[inline]
     fn from(value: RawRef) -> Self {
-        Ireg::from(u32::from(value))
+        Ireg::from(usize::from(value) as u64)
     }
 }
 
 impl From<Ireg> for RawRef {
     #[inline]
     fn from(value: Ireg) -> Self {
-        RawRef::from(u32::from(value))
+        RawRef::from(u64::from(value) as usize)
     }
 }
 

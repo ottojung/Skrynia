@@ -518,10 +518,10 @@ impl FuncTranslator {
     /// Returns `None` if `value` is already in its register.
     fn select_copy_rx_op(value: Operand, layout: &StackLayout) -> Result<Option<Op>, Error> {
         match value.ty() {
-            ValType::I32 | ValType::FuncRef | ValType::ExternRef => {
-                Self::select_u32_copy_rx_op(value, layout)
+            ValType::I32 => Self::select_u32_copy_rx_op(value, layout),
+            ValType::I64 | ValType::FuncRef | ValType::ExternRef => {
+                Self::select_u64_copy_rx_op(value, layout)
             }
-            ValType::I64 => Self::select_u64_copy_rx_op(value, layout),
             ValType::F32 => Self::select_f32_copy_rx_op(value, layout),
             ValType::F64 => Self::select_f64_copy_rx_op(value, layout),
             ValType::V128 => unreachable!(),
@@ -550,9 +550,14 @@ impl FuncTranslator {
     ///
     /// Returns `None` if `value` is already in its register.
     fn select_u64_copy_rx_op(value: Operand, layout: &StackLayout) -> Result<Option<Op>, Error> {
-        let op = match value.resolve_as::<u64>(layout)? {
+        // Resolve through `RawVal` so this also serves host-sized reference
+        // operands, whose `ValType` is not `I64`.
+        let op = match value.resolve(layout)?.map(|v| u64::from(v.raw())) {
             ResolvedOperand::Reg(ty) => {
-                debug_assert_eq!(ty, ValType::I64);
+                debug_assert!(matches!(
+                    ty,
+                    ValType::I64 | ValType::FuncRef | ValType::ExternRef
+                ));
                 return Ok(None);
             }
             ResolvedOperand::Slot(value) => Op::u64_copy_rs(value),
@@ -761,10 +766,10 @@ impl FuncTranslator {
     fn select_copy_si_op(result: Slot, value: TypedRawVal) -> Op {
         let raw = value.raw();
         match value.ty() {
-            | ValType::FuncRef | ValType::ExternRef | ValType::I32 | ValType::F32 => {
-                Op::u32_copy_si(result, u32::from(raw))
+            | ValType::I32 | ValType::F32 => Op::u32_copy_si(result, u32::from(raw)),
+            | ValType::I64 | ValType::F64 | ValType::FuncRef | ValType::ExternRef => {
+                Op::u64_copy_si(result, u64::from(raw))
             }
-            | ValType::I64 | ValType::F64 => Op::u64_copy_si(result, u64::from(raw)),
             #[cfg(feature = "simd")]
             | ValType::V128 => Op::v128_copy_si(result, V128::from(raw)),
             #[cfg(not(feature = "simd"))]
@@ -2088,10 +2093,10 @@ impl FuncTranslator {
             None => condition,
         };
         let operator = match ty {
-            ValType::I32 | ValType::FuncRef | ValType::ExternRef => {
-                self.i32_select_operator(condition, true_val, false_val)?
+            ValType::I32 => self.i32_select_operator(condition, true_val, false_val)?,
+            ValType::I64 | ValType::FuncRef | ValType::ExternRef => {
+                self.i64_select_operator(condition, true_val, false_val)?
             }
-            ValType::I64 => self.i64_select_operator(condition, true_val, false_val)?,
             ValType::F32 => self.f32_select_operator(condition, true_val, false_val)?,
             ValType::F64 => self.f64_select_operator(condition, true_val, false_val)?,
             #[cfg(feature = "simd")]
@@ -2151,8 +2156,14 @@ impl FuncTranslator {
     ) -> Result<Op, Error> {
         use Location as Loc;
         use ResolvedOperand as Opd;
-        let true_val = self.resolve_operand::<u64>(true_val)?;
-        let false_val = self.resolve_operand::<u64>(false_val)?;
+        // Resolve through `RawVal` so this also serves host-sized reference
+        // operands, whose `ValType` is not `I64`.
+        let true_val = self
+            .resolve_operand::<RawVal>(true_val)?
+            .map(|v| u64::from(v));
+        let false_val = self
+            .resolve_operand::<RawVal>(false_val)?
+            .map(|v| u64::from(v));
         let operator = match (condition, true_val, false_val) {
             (Loc::Reg(_), Opd::Reg(_), Opd::Slot(f)) => Op::u64_select_rrrs(f),
             (Loc::Reg(_), Opd::Reg(_), Opd::Immediate(f)) => Op::u64_select_rrri(f),

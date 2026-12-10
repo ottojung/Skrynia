@@ -18,7 +18,7 @@ use crate::{
 
 define_handle! {
     /// A Wasm linear memory reference.
-    struct Memory(u32, Stored) => CoreMemory;
+    struct Memory(usize, Stored) => CoreMemory;
 }
 
 impl Memory {

@@ -16,7 +16,8 @@ define_handle! {
     /// The type-erased raw representation of an [`AnyHandle`].
     ///
     /// This is the value that all concrete handles are `transmute`d to and from.
-    struct RawAnyHandle(u32, Stored) => AnyHandleEntity;
+    /// Every concrete store-local handle uses the host `usize` raw width.
+    struct RawAnyHandle(usize, Stored) => AnyHandleEntity;
 }
 
 /// The concrete handle type stored in an [`AnyHandle`].
@@ -129,8 +130,8 @@ macro_rules! impl_from_for_any_handle {
                 #[inline]
                 fn from(handle: $handle) -> Self {
                     // Safety: `RawAnyHandle` has the same size as any concrete handle and its
-                    //         raw `u32` can represent any concrete handle's raw value (in
-                    //         particular a `NonZero<u32>` is always a valid `u32`).
+                    //         raw `usize` can represent any concrete handle's raw value (in
+                    //         particular a `NonZero<usize>` is always a valid `usize`).
                     let raw = unsafe { ::core::mem::transmute::<$handle, RawAnyHandle>(handle) };
                     Self {
                         raw,

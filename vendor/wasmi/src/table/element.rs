@@ -8,7 +8,7 @@ use crate::{
 
 define_handle! {
     /// A Wasm data segment reference.
-    struct ElementSegment(u32, Stored) => CoreElementSegment;
+    struct ElementSegment(usize, Stored) => CoreElementSegment;
 }
 
 impl ElementSegment {

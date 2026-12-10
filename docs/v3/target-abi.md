@@ -217,10 +217,14 @@ import/export type-complexity counter; that metadata belongs to the
 unsupported component model.
 
 The remaining engine instance-handle layout combines multiple module
-index spaces in one `u32` address space, and store-local reference handles
-retain their existing `u32` representation. These are residual engine
-constraints, not additional limits required by the native machine ABI
-or physical hardware; they are subject to the same intent-record review.
+index spaces in one `u32` address space. Store-local reference handles and
+their raw `funcref`/`externref` payloads use the host `usize` representation,
+so the null sentinel and the full arena key survive table, element, global
+and executor cell roundtrips. Store and engine identities are host-sized
+counters that fail on exhaustion instead of wrapping and aliasing an earlier
+identity. These are representation choices, not additional limits required
+by the native machine ABI or physical hardware; the instance-handle layout
+is subject to the same intent-record review.
 Wasm module index spaces and section lengths themselves are `u32`.
 Wasmi implements neither threads nor exception handling.
 

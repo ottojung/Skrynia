@@ -7,7 +7,7 @@ use core::convert::AsRef;
 
 define_handle! {
     /// A Wasm data segment reference.
-    struct DataSegment(u32, Stored) => DataSegmentEntity;
+    struct DataSegment(usize, Stored) => DataSegmentEntity;
 }
 
 impl DataSegment {

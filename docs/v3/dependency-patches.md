@@ -43,7 +43,8 @@ Paths below are relative to each crate's src directory.
   `engine/func_types.rs` and `module/{mod,parser}.rs` use host-sized
   deduplicated function-type and engine-function handles distinct from Wasm
   `u32` indices. The `wasmi_collections` arena key already supports `usize`,
-  so no new crate patch was needed for the deduplicated type key.
+  so no new crate patch was needed for the deduplicated type and store-local
+  handle keys.
   `engine/translator/func/mod.rs` sizes a function frame from the translator's
   maximum stack offset, which already contains the local cells, instead of
   counting the locals twice.
@@ -59,7 +60,13 @@ Paths below are relative to each crate's src directory.
   address instead of narrowing it to `u16`. Function stack slots, frame
   spans, branch/call/return spans and compiled-function entries use host
   `usize` cell indices and lengths, and local registration has no smaller
-  engine cap.
+  engine cap. Store-local arena handles (`Func`, `ExternRef`, `Global`,
+  `Memory`, `Table`, `DataSegment`, `ElementSegment`, `Instance` and the
+  type-erased `AnyHandle`) and their `Stored` store identity use host
+  `usize` keys; the null reference is a zero raw payload. `StoreId` and
+  `EngineId` counters use a checked increment and fail on exhaustion rather
+  than wrapping into an existing identity. Reference values travel through
+  executor registers and cells at full host width.
 - **wasmi_ir:** `index.rs`, `encode.rs` and `decode/mod.rs` represent
   `MemoryAddr` as `u32`, matching the Wasm memory index space and the
   instance layout, and `FuncType` as the host `usize`; `error.rs` drops the
@@ -72,6 +79,10 @@ Paths below are relative to each crate's src directory.
   `tests.rs` checks full-width index and displacement roundtrips.
 - **wasmi_core:** `func_type.rs` uses the independent `u32` parameter and
   result count representation; their heap-buffer length is a host `usize`.
+  `table/raw.rs` represents `RawRef` as a host `usize` opaque payload with
+  zero reserved for null, and converts it to and from the 64-bit `RawVal`
+  without narrowing. This doubles table and element-segment element storage
+  on a 64-bit host; it does not change the guest ABI.
 - **wasmparser:** `limits.rs` replaces artificial core module limits with
   representational bounds. The expanded import/export type-size counter
   and packed type metadata in `validator.rs` and `validator/{core,types}.rs`

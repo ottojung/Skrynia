@@ -5,6 +5,7 @@ mod func;
 mod handles;
 mod locals;
 mod memories;
+mod references;
 mod type_complexity;
 
 use libskrynia::boot::Kernel;
