@@ -2,22 +2,33 @@ use crate::{
     StoreContext,
     store::{PrunedStore, Store, StoreInner},
 };
+use core::sync::atomic::{AtomicUsize, Ordering};
+
+/// Returns the next identifier of `counter`.
+///
+/// Returns `None` if the identifier space is exhausted instead of wrapping
+/// around and aliasing an earlier identity.
+pub(crate) fn next_id(counter: &AtomicUsize) -> Option<usize> {
+    counter
+        .fetch_update(Ordering::AcqRel, Ordering::Acquire, |id| id.checked_add(1))
+        .ok()
+}
 
 /// A unique store identifier.
 ///
 /// # Note
 ///
-/// Used to differentiate different store instances.
+/// Used to differentiate different store instances. The identifier is
+/// host-sized and its counter never wraps around.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub struct StoreId(u32);
+pub struct StoreId(usize);
 
 impl StoreId {
     /// Returns a new unique [`StoreId`].
     pub(super) fn new() -> Self {
-        use core::sync::atomic::{AtomicU32, Ordering};
         /// An atomic, static store identifier counter.
-        static STORE_ID: AtomicU32 = AtomicU32::new(0);
-        let next = STORE_ID.fetch_add(1, Ordering::AcqRel);
+        static STORE_ID: AtomicUsize = AtomicUsize::new(0);
+        let next = next_id(&STORE_ID).expect("store identifier space exhausted");
         Self(next)
     }
 }
@@ -114,5 +125,27 @@ impl<S> AsStoreId for StoreContext<'_, S> {
     #[inline]
     fn unwrap<T>(self, value: &Stored<T>) -> Option<&T> {
         self.store.unwrap(value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn id_counter_fails_instead_of_wrapping() {
+        let counter = AtomicUsize::new(usize::MAX - 1);
+        assert_eq!(next_id(&counter), Some(usize::MAX - 1));
+        assert_eq!(next_id(&counter), None);
+        assert_eq!(counter.load(Ordering::Relaxed), usize::MAX);
+    }
+
+    #[test]
+    fn boundary_store_ids_keep_ownership_distinct() {
+        let low = StoreId(0);
+        let high = StoreId(usize::MAX);
+        let stored = high.wrap(42_u32);
+        assert_eq!(high.unwrap(&stored), Some(&42));
+        assert_eq!(low.unwrap(&stored), None);
     }
 }
