@@ -17,6 +17,7 @@ fn extended_count_is_used_in_both_http_directions() {
         version: Some(version),
         reply: super::frame(&results),
         request: Some(super::frame(&args)),
+        ..Default::default()
     };
     let provider = start(discovery, 3);
     let import = format!(

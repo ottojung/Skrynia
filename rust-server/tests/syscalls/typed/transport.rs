@@ -12,6 +12,7 @@ fn typed_transport_matches_native_for_mixed_widths() {
         version: Some(version),
         reply: super::super::provider::wire(&super::MIX_RESULTS),
         request: Some(super::super::provider::wire(&super::MIX_ARGS)),
+        ..Default::default()
     };
     let provider = super::super::provider::start(discovery, 3);
     let http = Syscalls::http(&provider.url).unwrap();
