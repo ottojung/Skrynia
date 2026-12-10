@@ -211,7 +211,9 @@ differences, with no separate compiled function byte-count ceiling.
 Instance handles and linear-memory addresses are `u32`, and wasm binary
 index spaces and section lengths are `u32`. The kernel adds no smaller cap,
 and the vendored Wasmi and wasmparser constants are set to those
-representational maxima instead of their former JS-API defaults. Wasmi
+representational maxima instead of their former JS-API defaults.
+Core validation has no expanded import/export type-complexity counter;
+that metadata belongs to the unsupported component model. Wasmi
 implements neither threads nor exception handling.
 
 The HTTP/1 connection builder disables the header-read timer. Byte buffers

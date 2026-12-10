@@ -3,6 +3,7 @@ mod features;
 mod func;
 mod locals;
 mod memories;
+mod type_complexity;
 
 use libskrynia::boot::Kernel;
 use std::fs;
