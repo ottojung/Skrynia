@@ -33,8 +33,18 @@ impl Signature {
         &self.results
     }
 
-    pub fn func_type(&self, _engine: &wasmi::Engine) -> wasmi::FuncType {
-        wasmi::FuncType::new(ty::values(&self.params), ty::values(&self.results))
+    /// Converts the signature into the engine's function type.
+    ///
+    /// The engine represents each of the parameter and result counts as a
+    /// `u16` and panics when either does not fit. The wire ABI keeps its
+    /// `u32` counts, so only this engine conversion is checked.
+    pub fn func_type(&self, _engine: &wasmi::Engine) -> Result<wasmi::FuncType, String> {
+        ty::engine_count(&self.params, "parameters")?;
+        ty::engine_count(&self.results, "results")?;
+        Ok(wasmi::FuncType::new(
+            ty::values(&self.params),
+            ty::values(&self.results),
+        ))
     }
 
     pub fn matches(&self, actual: &wasmi::FuncType) -> bool {

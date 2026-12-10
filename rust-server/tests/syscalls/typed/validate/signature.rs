@@ -1,5 +1,19 @@
-use libskrynia::{EquivalentCall, Syscalls};
+use libskrynia::{EquivalentCall, Signature, Syscalls};
 use wasmi::Val;
+
+#[test]
+fn engine_representation_rejects_oversized_signature_without_panicking() {
+    let engine = wasmi::Engine::default();
+    let max = "i".repeat(usize::from(u16::MAX));
+    let signature = Signature::new(&max, &max).unwrap();
+    assert!(signature.func_type(&engine).is_ok());
+
+    let over = "i".repeat(usize::from(u16::MAX) + 1);
+    let signature = Signature::new(&over, "").unwrap();
+    assert!(signature.func_type(&engine).is_err());
+    let signature = Signature::new("", &over).unwrap();
+    assert!(signature.func_type(&engine).is_err());
+}
 
 #[test]
 fn malformed_signature_is_rejected_before_invocation() {
