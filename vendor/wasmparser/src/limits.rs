@@ -22,8 +22,9 @@
 // binary format, whose fields are u32, so u32::MAX is the actual
 // representational bound. Parameters and results are bounded by Wasmi's
 // independently represented u16 function parameter and result counts.
-// Subtyping depth stays a host-stack
-// safety bound of the recursive validator.
+// The upstream GC subtype-depth bound is retained in inactive validation
+// paths: Skrynia does not enable the GC or function-references proposals.
+// It is an upstream representation constraint, not a host hardware bound.
 
 const MAX: usize = u32::MAX as usize;
 
