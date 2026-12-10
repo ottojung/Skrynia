@@ -9,7 +9,7 @@ Generalize FFI to arbitrary integer-argument signatures: any number of
 i32 and i64 parameters, including zero and mixed widths. Do not impose
 a universal (i32) -> i32 signature or a fixed argument count. Support
 function-specific integer results, including no result and multiple
-integer results; exact result-type policy is to be finalized in the ABI.
+integer results; the current ABI defines the integer types.
 No generic ffi(name, argument) dispatcher. Integer bit patterns are opaque
 to the kernel; providers may interpret them as shared RAM addresses, file
 descriptor references, scalar values or other handles.
@@ -20,8 +20,9 @@ advertise every available function's name and ordered parameter and result
 types, including empty lists. POST /version must expose the available
 signatures as well as build metadata, for deployment tooling. Generalize the
 HTTP argument/result encoding to match each function's WASM signature.
-Use a deterministic, typed integer wire representation; finalize discovery
-JSON shape, binary encoding and signature-mismatch handling in the ABI.
+Use the deterministic, typed integer wire representation specified in
+../v3/typed-ffi.md and ../v3/target-abi.md, including discovery JSON shape,
+binary encoding and signature-mismatch handling.
 Reject unresolved or mismatched imports before execution.
 libskrynia executes corresponding custom Rust implementations directly
 with equivalent semantics. Do not require an argument-buffer convention
