@@ -223,7 +223,9 @@ fallible-insertion patch. The same patched parser serves the outbound reqwest
 client, so response headers and trailers are not capped by Hyper's former
 defaults. URI and header-name representations still have implementation
 constraints. None of these are limits of the native machine ABI. A dependency
-gap must not be used to justify an additional discretionary policy.
+gap must not be used to justify an additional discretionary policy. See
+[dependency patches](dependency-patches.md) for pinned upstream provenance
+and the current source deltas.
 
 ## 5. Removed inventory
 

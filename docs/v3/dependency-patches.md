@@ -1,0 +1,52 @@
+# Native dependency patches
+
+Skrynia uses the pinned upstream Rust crates below. These are third-party
+sources, not new kernel components. Local patches remove implementation
+policy defaults or enable the kernel's generic execution semantics. Keep
+the patch surface small; do not turn a vendor directory into first-party
+implementation or introduce unrelated changes.
+
+The original crate archive checksums are:
+
+| Package | Version | Registry SHA-256 |
+|---|---|---|
+| wasmi | 2.0.5 | `406e07c65b4c51dfeea29dda06f71ea75e1ae25b94bace2796c49ccfac6e09fe` |
+| wasmi_core | 2.0.5 | `dff91fd40890cd8320b85e33c8fcb0568da7c50faef718d193aa4415c68e4e91` |
+| wasmparser | 0.228.0 | `4abf1132c1fdf747d56bbc1bb52152400c70f336870f968b85e89ea422198ae3` |
+| hyper | 1.12.0 | `2c3e324da4c95177d6291d4c8730197c0d1822f8a9766814a4a44fa5ab797c9c` |
+
+These are the checksums of the unmodified published archives, not of the
+local patched directories. The licenses shipped with the archives are
+preserved; for Wasmi and wasmparser the archives omit the repository-level
+license files, so the corresponding files are included from their exact
+published source revisions:
+- wasmi and wasmi_core: wasmi-labs/wasmi, `b3e24c1ceb635df8248406784ff6970a550b8013`.
+- wasmparser: bytecodealliance/wasm-tools, `e66235859a6ec0502bf6f9dcc358953eda4cafcc`.
+- Hyper: hyperium/hyper, `7f67699ce32d717081deb7018b4da7d679277ac0`.
+
+## Current source deltas
+
+Paths below are relative to each crate's src directory.
+
+- **wasmi:** `engine/code_map/mod.rs`, `engine/translator/func/locals.rs`
+  and `limits.rs` use representational bounds. `linker.rs` and
+  `module/instantiate/mod.rs` expose instantiation before start execution.
+  `engine/executor/handler/func.rs`, `engine/executor/mod.rs`,
+  `engine/mod.rs` and `func/mod.rs` preserve the originating instance for
+  directly invoked host functions and expose resumable execution.
+- **wasmi_core:** `func_type.rs` uses the independent parameter and result
+  count representation; their heap-buffer length is not a u16 count.
+- **wasmparser:** `limits.rs` replaces artificial core module limits with
+  representational bounds. Unsupported proposals are not enabled by this
+  change.
+- **hyper:** `proto/h1/role.rs` grows header parser storage dynamically and
+  inserts into HeaderMap fallibly; `proto/h1/io.rs` removes the default
+  read-buffer budget; `proto/h1/decode.rs` removes discretionary trailer
+  defaults and the cumulative budget for discarded chunk extensions.
+
+On a dependency change, compare the actual source delta to its pinned
+archive, review its implicit defaults against the resource-policy intent,
+and run the relevant positive machine-semantic tests as well as
+`make test`. Preserve accurate representation and feature constraints
+in the [target ABI](target-abi.md); a larger arbitrary constant is not
+a solution. Upstream style and layout are retained in third-party sources.
