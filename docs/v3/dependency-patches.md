@@ -16,6 +16,7 @@ The original crate archive checksums are:
 | wasmparser | 0.228.0 | `4abf1132c1fdf747d56bbc1bb52152400c70f336870f968b85e89ea422198ae3` |
 | hyper | 1.12.0 | `2c3e324da4c95177d6291d4c8730197c0d1822f8a9766814a4a44fa5ab797c9c` |
 | http | 1.5.0 | `918d3568bebf352712bc2ef3d46a8bcf1a75b373be6539de198e9105cbbf9ce0` |
+| url | 2.5.8 | `ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed` |
 
 These are the checksums of the unmodified published archives, not of the
 local patched directories. The licenses shipped with the archives are
@@ -28,6 +29,8 @@ published source revisions:
 - http: hyperium/http; archive VCS metadata reports
   `e559023f67e3fad6ecc3ee91307be178e0f13626` with a dirty flag. The verified
   registry archive, not that Git tree, is the source baseline.
+- url: servo/rust-url, `d6ea13c5f8e7e6e627f6390161b3e185bda5e5ce`
+  (`path_in_vcs` is `url`).
 
 ## Current source deltas
 
@@ -72,6 +75,15 @@ Paths below are relative to each crate's src directory.
   host `usize`/`Bytes` representation instead of a selected 64 KiB or 64-byte
   maximum; malformed URI syntax and invalid header-name characters are
   still rejected.
+- **url:** `lib.rs`, `parser.rs`, `path_segments.rs`, `slicing.rs` and
+  `quirks.rs` store serialization byte offsets and ranges as the host
+  `usize` instead of `u32`; the narrowing `to_u32` conversion is removed.
+  IPv4 address parsing (`u32`), ports (`u16`) and the serialized URL syntax
+  are unchanged. The public `ParseError::Overflow` variant remains for API
+  compatibility but is no longer produced. The feature-gated
+  `quirks::InternalComponents` and `serde` internal representation expose
+  the same host-sized offsets. `lib.rs` tests host-sized position shifting
+  and long encoded path mutation and parsing.
 
 On a dependency change, compare the actual source delta to its pinned
 archive, review its implicit defaults against the resource-policy intent,

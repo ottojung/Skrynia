@@ -232,7 +232,9 @@ outbound reqwest client, so response headers and trailers are not capped by
 Hyper's former defaults. URI path/query offsets, header-name storage and
 scheme storage use the host `usize` and `Bytes` representations; Hyper's
 former URI-length and 64 KiB header-name checks are removed, so a parsed
-request target reaches routing unchanged. None of these are limits of the
+request target reaches routing unchanged. The reqwest `url` dependency
+likewise stores serialization offsets as host `usize`; its IPv4 address and
+port protocol fields are unchanged. None of these are limits of the
 native machine ABI. A dependency
 gap must not be used to justify an additional discretionary policy. See
 [dependency patches](dependency-patches.md) for pinned upstream provenance
