@@ -1,11 +1,11 @@
 use super::support::start_at;
 use std::fs;
 const GUEST: &str = r#"(module
- (import "skrynia_v3_1" "open_disk" (func $od (param i64 i64 i32) (result i32)))
- (import "skrynia_v3_1" "write1" (func $w1 (param i32 i32) (result i32)))
- (import "skrynia_v3_1" "write1" (func $wo (param i32 i32) (result i32)))
- (import "skrynia_v3_1" "close" (func $cl (param i32) (result i32)))
- (import "skrynia_v3_1" "read1" (func $ri (param i32) (result i32)))
+ (import "skrynia_v3_2" "open_disk" (func $od (param i64 i64 i32) (result i32)))
+ (import "skrynia_v3_2" "write1" (func $w1 (param i32 i32) (result i32)))
+ (import "skrynia_v3_2" "write1" (func $wo (param i32 i32) (result i32)))
+ (import "skrynia_v3_2" "close" (func $cl (param i32) (result i32)))
+ (import "skrynia_v3_2" "read1" (func $ri (param i32) (result i32)))
  (memory (export "memory") 1)
  (func $r (param $fd i32)(param $d i32)(param $l i32)(result i32)(local $i i32)(local $b i32)
   (block $x(loop $lp(br_if $x(i32.ge_u(local.get $i)(local.get $l)))

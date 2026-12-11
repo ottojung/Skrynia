@@ -3,7 +3,7 @@ type Vm = crate::boot::vm::state::Vm;
 pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
     linker
         .func_wrap(
-            "skrynia_v3_1",
+            "skrynia_v3_2",
             "next_entry",
             |mut c: wasmtime::Caller<'_, Vm>, fd: i32, dst: u64, cap: u64| -> i32 {
                 if let Err(e) = crate::boot::vm::host::memory::buffer(&mut c, dst, cap) {

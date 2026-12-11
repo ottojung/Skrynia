@@ -13,8 +13,9 @@ the server never puts the HTTP body in shared RAM. The root entrypoint is
 
 The fixed machine ABI includes virtual filesystem operations, dynamically
 resizable shared RAM with single-byte CAS, time, randomness, and generic
-evaluation of a module with zero or one explicitly supplied integer-signature
-function. Fixed ABI 3.1 imports use `skrynia_v3_1`. All buffer addresses and lengths
+evaluation of a module with the same `skrynia_main` entrypoint and the same
+fixed kernel and configured FFI imports as the root, in its own private
+memory. Fixed ABI 3.2 imports use `skrynia_v3_2`. All buffer addresses and lengths
 refer to the caller's exported linear memory and use 64-bit integers.
 Shared RAM is accessed explicitly through descriptors; scalar-only programs
 need no memory. Allocation, metering, execution budgets and all program security/resource

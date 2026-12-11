@@ -24,6 +24,9 @@ impl Kernel {
     pub fn cache(&self) -> &Arc<vm::state::Cache> {
         &self.cache
     }
+    pub fn syscalls(&self) -> &Arc<crate::Syscalls> {
+        &self.syscalls
+    }
     pub fn prepare(&self) -> Result<Request, String> {
         exec::prepare(&self.engine, &self.root)
     }

@@ -4,13 +4,13 @@ use super::{dir, kernel};
 fn bulk_read_write_preflight_and_partial() {
     let d = dir("bulk");
     let root = r#"(module
- (import "skrynia_v3_1" "open_ram" (func $or (result i32)))
- (import "skrynia_v3_1" "truncate" (func $tr (param i32 i64) (result i32)))
- (import "skrynia_v3_1" "seek" (func $sk (param i32 i64) (result i64)))
- (import "skrynia_v3_1" "read" (func $rd (param i32 i64 i64) (result i64)))
- (import "skrynia_v3_1" "write" (func $wr (param i32 i64 i64) (result i64)))
- (import "skrynia_v3_1" "read1" (func $r1 (param i32) (result i32)))
- (import "skrynia_v3_1" "write1" (func $w1 (param i32 i32) (result i32)))
+ (import "skrynia_v3_2" "open_ram" (func $or (result i32)))
+ (import "skrynia_v3_2" "truncate" (func $tr (param i32 i64) (result i32)))
+ (import "skrynia_v3_2" "seek" (func $sk (param i32 i64) (result i64)))
+ (import "skrynia_v3_2" "read" (func $rd (param i32 i64 i64) (result i64)))
+ (import "skrynia_v3_2" "write" (func $wr (param i32 i64 i64) (result i64)))
+ (import "skrynia_v3_2" "read1" (func $r1 (param i32) (result i32)))
+ (import "skrynia_v3_2" "write1" (func $w1 (param i32 i32) (result i32)))
  (memory (export "memory") 1)
  (data (i32.const 0) "ABCDE")
  (data (i32.const 8) "ZZ")

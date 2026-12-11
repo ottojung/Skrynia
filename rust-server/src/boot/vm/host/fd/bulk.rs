@@ -24,7 +24,7 @@ fn transfer(mut c: Caller<'_>, fd: i32, ptr: u64, len: u64, write: bool) -> i64 
 pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
     linker
         .func_wrap(
-            "skrynia_v3_1",
+            "skrynia_v3_2",
             "read",
             |c: Caller<'_>, fd: i32, ptr: u64, len: u64| -> i64 {
                 transfer(c, fd, ptr, len, false)
@@ -33,7 +33,7 @@ pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     linker
         .func_wrap(
-            "skrynia_v3_1",
+            "skrynia_v3_2",
             "write",
             |c: Caller<'_>, fd: i32, ptr: u64, len: u64| -> i64 { transfer(c, fd, ptr, len, true) },
         )

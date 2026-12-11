@@ -2,8 +2,8 @@ use libskrynia::boot::Kernel;
 use std::fs;
 
 const ECHO: &str = include_str!("../../../docs/v3/fixtures/root_input_stream.wat");
-const CHILD: &str = include_str!("../../../docs/v3/fixtures/child_one_function.wat");
-const PARENT: &str = include_str!("../../../docs/v3/fixtures/parent_callback.wat");
+const CHILD: &str = include_str!("../../../docs/v3/fixtures/child_direct.wat");
+const PARENT: &str = include_str!("../../../docs/v3/fixtures/parent_direct_eval.wat");
 const PRIVATE: &str = include_str!("../../../docs/v3/fixtures/data_segment.wat");
 const FORBIDDEN: &str = include_str!("../../../docs/v3/fixtures/forbidden_wasi.wat");
 
@@ -34,10 +34,10 @@ fn documented_scalar_root_echoes_every_byte() {
 }
 
 #[test]
-fn documented_single_function_eval_runs_in_parent_context() {
+fn documented_direct_eval_runs_child_with_same_abi() {
     with_kernel(PARENT, |k| {
         let child = wat::parse_str(CHILD).unwrap();
-        assert_eq!(k.unwrap().invoke(&child).unwrap(), vec![42]);
+        assert_eq!(k.unwrap().invoke(&child).unwrap(), vec![90]);
     });
 }
 

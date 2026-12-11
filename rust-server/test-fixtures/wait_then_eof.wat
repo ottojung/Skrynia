@@ -1,6 +1,6 @@
 (module
-  (import "skrynia_v3_1" "read1" (func $r (param i32) (result i32)))
-  (import "skrynia_v3_1" "write1" (func $w (param i32 i32) (result i32)))
+  (import "skrynia_v3_2" "read1" (func $r (param i32) (result i32)))
+  (import "skrynia_v3_2" "write1" (func $w (param i32 i32) (result i32)))
   (memory (export "memory") 1)
   (data (i32.const 0) "A")
   (func (export "skrynia_main") (param $in i32) (param $out i32) (result i32)

@@ -4,8 +4,8 @@ use std::fs;
 // memory64 guest: 1026 pages = 67,239,936 bytes. The request fills 64 MiB + 1
 // bytes from offset 0; the following byte stays a sentinel.
 const LARGE: &str = r#"(module
- (import "skrynia_v3_1" "secure_random_bits" (func $r (param i64 i64) (result i32)))
- (import "skrynia_v3_1" "write1" (func $w (param i32 i32) (result i32)))
+ (import "skrynia_v3_2" "secure_random_bits" (func $r (param i64 i64) (result i32)))
+ (import "skrynia_v3_2" "write1" (func $w (param i32 i32) (result i32)))
  (memory i64 1026)
  (export "memory" (memory 0))
  (data (i64.const 67108865) "Z")

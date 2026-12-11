@@ -2,13 +2,13 @@ use super::support::start_at;
 
 #[test]
 fn private_path_preflight_and_qualified_rename() {
-    let dir = std::env::temp_dir().join(format!("abi31-rename-{}", rand::random::<u64>()));
+    let dir = std::env::temp_dir().join(format!("abi32-rename-{}", rand::random::<u64>()));
     std::fs::create_dir_all(dir.join("operator")).unwrap();
     std::fs::create_dir_all(dir.join("user")).unwrap();
     std::fs::write(dir.join("operator/private"), b"private").unwrap();
     let guest = r#"(module
-        (import "skrynia_v3_1" "rename" (func $rn (param i64 i64 i64 i64) (result i32)))
-        (import "skrynia_v3_1" "exists" (func $ex (param i64 i64) (result i32)))
+        (import "skrynia_v3_2" "rename" (func $rn (param i64 i64 i64 i64) (result i32)))
+        (import "skrynia_v3_2" "exists" (func $ex (param i64 i64) (result i32)))
         (memory (export "memory") 1)
         (data (i32.const 0) "operator/private")
         (data (i32.const 32) "user/private")

@@ -1,7 +1,7 @@
 pub fn add(linker: &mut wasmtime::Linker<crate::boot::vm::state::Vm>) -> Result<(), String> {
     linker
         .func_wrap(
-            "skrynia_v3_1",
+            "skrynia_v3_2",
             "close",
             |mut c: wasmtime::Caller<'_, crate::boot::vm::state::Vm>, fd: i32| -> i32 {
                 let f = crate::fs::Fd(fd);
@@ -15,7 +15,7 @@ pub fn add(linker: &mut wasmtime::Linker<crate::boot::vm::state::Vm>) -> Result<
         .map_err(|e| e.to_string())?;
     linker
         .func_wrap(
-            "skrynia_v3_1",
+            "skrynia_v3_2",
             "sync",
             |mut c: wasmtime::Caller<'_, crate::boot::vm::state::Vm>, fd: i32| -> i32 {
                 let f = crate::fs::Fd(fd);

@@ -8,6 +8,7 @@ use wasmtime::Val;
 pub(super) type Native = Arc<dyn Fn(&[Val]) -> Result<Vec<Val>, String> + Send + Sync>;
 
 /// A transport-free native equivalent of one typed POST endpoint.
+#[derive(Clone)]
 pub struct EquivalentCall {
     pub(super) name: String,
     pub(super) signature: Signature,

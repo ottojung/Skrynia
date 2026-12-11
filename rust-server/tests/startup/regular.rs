@@ -26,8 +26,8 @@ fn memory64_linear_memory_works_for_buffers() {
     std::fs::create_dir_all(dir.join("user")).unwrap();
     let root = dir.join("root.wasm");
     let wat = r#"(module
-      (import "skrynia_v3_1" "read" (func $read (param i32 i64 i64) (result i64)))
-      (import "skrynia_v3_1" "write1" (func $w (param i32 i32) (result i32)))
+      (import "skrynia_v3_2" "read" (func $read (param i32 i64 i64) (result i64)))
+      (import "skrynia_v3_2" "write1" (func $w (param i32 i32) (result i32)))
       (memory (export "memory") i64 1)
       (func (export "skrynia_main") (param i32 i32) (result i32)
         (drop (call $read (local.get 0) (i64.const 0) (i64.const 1)))

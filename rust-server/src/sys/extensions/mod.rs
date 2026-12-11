@@ -7,7 +7,7 @@ pub use optimization::EquivalentCall;
 use std::collections::BTreeMap;
 
 /// One complete execution of the syscall HTTP prescription.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Syscalls {
     calls: BTreeMap<String, EquivalentCall>,
 }

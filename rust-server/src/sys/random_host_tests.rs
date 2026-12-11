@@ -14,8 +14,8 @@ fn run(wat: &str, tag: &str) -> Vec<u8> {
 }
 
 const MEM: &str = r#"(module
- (import "skrynia_v3_1" "secure_random_bits" (func $r (param i64 i64) (result i32)))
- (import "skrynia_v3_1" "write1" (func $w (param i32 i32) (result i32)))
+ (import "skrynia_v3_2" "secure_random_bits" (func $r (param i64 i64) (result i32)))
+ (import "skrynia_v3_2" "write1" (func $w (param i32 i32) (result i32)))
  (memory (export "memory") 1)
  (data (i32.const 8) "Z") (data (i32.const 15) "S") (data (i32.const 17) "S") (data (i32.const 31) "S") (data (i32.const 34) "S")
  (func (export "skrynia_main") (param $i i32)(param $o i32)(result i32)
@@ -32,8 +32,8 @@ const MEM: &str = r#"(module
   (i32.const 0)))"#;
 
 const NOMEM: &str = r#"(module
- (import "skrynia_v3_1" "secure_random_bits" (func $r (param i64 i64) (result i32)))
- (import "skrynia_v3_1" "write1" (func $w (param i32 i32) (result i32)))
+ (import "skrynia_v3_2" "secure_random_bits" (func $r (param i64 i64) (result i32)))
+ (import "skrynia_v3_2" "write1" (func $w (param i32 i32) (result i32)))
  (func (export "skrynia_main") (param $i i32)(param $o i32)(result i32)
   (drop(call $w(local.get $o)(i32.and(call $r(i64.const 0)(i64.const 1000000000))(i32.const 255))))
   (drop(call $w(local.get $o)(i32.and(call $r(i64.const 0)(i64.const 0))(i32.const 255))))
