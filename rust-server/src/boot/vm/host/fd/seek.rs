@@ -3,7 +3,7 @@ type Vm = crate::boot::vm::state::Vm;
 pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
     linker
         .func_wrap(
-            "skrynia_v3_1",
+            "skrynia_v3_2",
             "seek",
             |mut c: wasmtime::Caller<'_, Vm>, fd: i32, shift: i64| -> i64 {
                 let fs = c.data().fs.clone();
@@ -18,7 +18,7 @@ pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     linker
         .func_wrap(
-            "skrynia_v3_1",
+            "skrynia_v3_2",
             "truncate",
             |mut c: wasmtime::Caller<'_, Vm>, fd: i32, size: u64| -> i32 {
                 let fs = c.data().fs.clone();

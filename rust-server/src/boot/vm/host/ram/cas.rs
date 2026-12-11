@@ -4,7 +4,7 @@ type Caller<'a> = wasmtime::Caller<'a, Vm>;
 pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
     linker
         .func_wrap(
-            "skrynia_v3_1",
+            "skrynia_v3_2",
             "cas1",
             |mut c: Caller<'_>, fd: i32, off: u64, exp: u32, des: u32| -> i32 {
                 run(&mut c, fd, off, exp, des)

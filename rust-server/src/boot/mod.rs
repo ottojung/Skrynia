@@ -20,6 +20,7 @@ pub struct Kernel {
     cache: Arc<vm::state::Cache>,
     pre: wasmtime::InstancePre<vm::state::Vm>,
     version: serde_json::Value,
+    syscalls: Arc<crate::Syscalls>,
 }
 
 impl Kernel {

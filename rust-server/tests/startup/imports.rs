@@ -11,14 +11,14 @@ fn startup_rejects_forbidden_or_mistyped_imports() {
     assert!(!check(
         "bad-read",
         r#"(module
-      (import "skrynia_v3_1" "read" (func(param i64)(result i32)))
+      (import "skrynia_v3_2" "read" (func(param i64)(result i32)))
       (memory(export "memory") 1)
       (func(export "skrynia_main")(param i32 i32)(result i32) i32.const 0))"#
     ));
     assert!(!check(
         "extra",
         r#"(module
-      (import "skrynia_v3_1" "extra" (func))
+      (import "skrynia_v3_2" "extra" (func))
       (memory(export "memory") 1)
       (func(export "skrynia_main")(param i32 i32)(result i32) i32.const 0))"#
     ));

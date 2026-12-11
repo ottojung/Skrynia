@@ -3,14 +3,14 @@ type Vm = crate::boot::vm::state::Vm;
 pub fn add(linker: &mut wasmtime::Linker<Vm>) -> Result<(), String> {
     linker
         .func_wrap(
-            "skrynia_v3_1",
+            "skrynia_v3_2",
             "now",
             |_c: wasmtime::Caller<'_, Vm>| -> i64 { crate::sys::clock::now_millis() as i64 },
         )
         .map_err(|e| e.to_string())?;
     linker
         .func_wrap(
-            "skrynia_v3_1",
+            "skrynia_v3_2",
             "secure_random_bits",
             |mut c: wasmtime::Caller<'_, Vm>, ptr: u64, bits: u64| -> i32 {
                 let n = match usize::try_from(bits.div_ceil(8)) {

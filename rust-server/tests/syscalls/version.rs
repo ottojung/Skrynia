@@ -33,7 +33,7 @@ fn version_exposes_typed_signatures_and_all_custom_names() {
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert!(json["version"].is_string() && json["commit"].is_string());
         assert_eq!(
-            json["abi"], "skrynia_v3_1",
+            json["abi"], "skrynia_v3_2",
             "ABI identity must be advertised"
         );
         assert_eq!(json["syscalls"], expected());

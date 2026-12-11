@@ -1,7 +1,7 @@
 # Skrynia target qualification plan (K0)
 
 This plan defines what may count as evidence for the owner-approved target in
-current `docs/intent-records` (ABI 3.1, 2026-11-27). It does not assert that the target is
+current `docs/intent-records` (ABI 3.2, 2026-12-11). It does not assert that the target is
 qualified. Old-ABI qualification results, pins and release gates are
 historical evidence only; they are not reused as new acceptance.
 
@@ -27,9 +27,10 @@ head. No result is reported from a dirty or unpushed checkout.
    signed relative seek, forward input skips, shared RAM and dynamic resize; byte atomicity and
    disjoint writes under concurrency; sequentially consistent single-byte CAS
    with release/acquire publication; root `open_directory("user/.")` / `open_directory("operator/.")` plus `sync`;
-   generic zero-or-one function `eval` with exact type validation, originating
-   context execution, fresh child stores, no implicit imports or mandatory
-   child memory; private eval code snapshots; arbitrary typed named FFI with discovery and no replay.
+   generic direct-ABI `eval` with the root entrypoint, imports and FFI, fresh
+   child stores and private memory, the request descriptor table moved and
+   restored unchanged, explicit input/output descriptors, nested eval;
+   private eval code snapshots; arbitrary typed named FFI with discovery and no replay.
 3. **Failure and durability:** bounds, EOF, invalid operands, descriptor and
    path errors, trap recovery, crash/restart durability of directory
    mutations, actual out-of-resource failures and supported valid operations.

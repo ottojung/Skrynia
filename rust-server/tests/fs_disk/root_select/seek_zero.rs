@@ -3,7 +3,7 @@ use libskrynia::fs::{self, disk::DiskMode};
 
 #[test]
 fn zero_relative_seek_preserves_position_after_shrink() {
-    let (dir, k) = setup("abi31-seek-zero-shrink");
+    let (dir, k) = setup("abi32-seek-zero-shrink");
     let fs = k.fs();
     let mut fds = fs::table::Table::new();
     let ram = fs.open_ram(&mut fds).unwrap();

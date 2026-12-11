@@ -3,7 +3,7 @@ mod cas;
 pub fn add(linker: &mut wasmtime::Linker<crate::boot::vm::state::Vm>) -> Result<(), String> {
     linker
         .func_wrap(
-            "skrynia_v3_1",
+            "skrynia_v3_2",
             "open_ram",
             |mut c: wasmtime::Caller<'_, crate::boot::vm::state::Vm>| -> i32 {
                 let fs = c.data().fs.clone();

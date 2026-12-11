@@ -27,8 +27,7 @@ choices are specified in ../v3/target-abi.md):
     i32 cas1(i32 fd, u64 offset, u32 expected, u32 desired);
     i64 now();
     i32 secure_random_bits(u64 dst, u64 bits);
-    i64 eval(u64 code, u64 code_size, i32 function,
-             i32 arg0, i32 arg1);
+    i64 eval(u64 code, u64 code_size, i32 input_fd, i32 output_fd);
 
 All buffer pointers and lengths are u64 and refer to the calling instance's
 exported linear memory, independent of WASM address width. The fixed inventory
@@ -44,10 +43,11 @@ CAS. CAS is sequentially consistent, with acquire/release synchronization
 of ordinary RAM accesses. Opening a selected storage root's "." with
 open_directory returns its descriptor and allows sync of top-level
 directory changes.
-eval supplies zero or one function, of any integer signature, from the
-evaluator. The kernel imposes no import name or application protocol.
-No binding array. The selector uses a table index with a reserved
-no-function value; see the target ABI for the precise encoding.
+Every evaluated program uses the same entrypoint, fixed kernel imports and
+configured FFI as the root, against its own private linear memory, with the
+request descriptor table moved into the child and restored on return or trap.
+There is no callback, selector or binding array; see the target ABI for the
+precise encoding.
 
 Remove native cas_ram_u64, invoke, eval_delegate, eval_buffered,
 fs_delegate_scope, try_mutation_lock and release_mutation_lock.

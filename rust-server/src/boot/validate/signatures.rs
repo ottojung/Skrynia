@@ -1,4 +1,4 @@
-// ABI 3.1: u64 linear-memory pointers/lengths ("l"), bulk and byte I/O.
+// ABI 3.2: u64 linear-memory pointers/lengths ("l"), bulk and byte I/O.
 pub fn expected(name: &str) -> Option<(&'static str, &'static str)> {
     Some(match name {
         "open_disk" | "mkdir" => ("lli", "i"),
@@ -14,7 +14,7 @@ pub fn expected(name: &str) -> Option<(&'static str, &'static str)> {
         "cas1" => ("ilii", "i"),
         "open_ram" => ("", "i"),
         "now" => ("", "l"),
-        "eval" => ("lliii", "l"),
+        "eval" => ("llii", "l"),
         _ => return None,
     })
 }

@@ -2,9 +2,8 @@
 
 The current [typed FFI contract](typed-ffi.md) defines named integer
 signatures, discovery, version metadata, wire encoding, validation and failure
-semantics. The root imports functions from WASM namespace `syscall`. Evaluated
-children receive only the explicitly supplied function; they do not obtain
-implicit provider imports.
+semantics. The root and every evaluated program import functions from WASM namespace
+`syscall`; evaluated children receive the same configured FFI as the root.
 
 Set `SKRYNIA_SYSCALL_URL` to the reference HTTP provider's base URL. Discovery
 and calls use no timeout, no redirects and no retries. A non-success

@@ -32,6 +32,7 @@ impl crate::boot::Kernel {
             cache,
             pre,
             version,
+            syscalls: std::sync::Arc::new(syscalls),
         })
     }
 }

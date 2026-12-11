@@ -4,14 +4,14 @@ use super::{dir, kernel};
 fn unsupported_live_descriptor_operations_are_not_bad_handles() {
     let d = dir("descriptor-kinds");
     let root = r#"(module
-      (import "skrynia_v3_1" "open_ram" (func $ram (result i32)))
-      (import "skrynia_v3_1" "open_disk" (func $disk (param i64 i64 i32) (result i32)))
-      (import "skrynia_v3_1" "open_directory" (func $dir (param i64 i64) (result i32)))
-      (import "skrynia_v3_1" "next_entry" (func $next (param i32 i64 i64) (result i32)))
-      (import "skrynia_v3_1" "truncate" (func $tr (param i32 i64) (result i32)))
-      (import "skrynia_v3_1" "close" (func $close (param i32) (result i32)))
-      (import "skrynia_v3_1" "read1" (func $read (param i32) (result i32)))
-      (import "skrynia_v3_1" "write1" (func $write (param i32 i32) (result i32)))
+      (import "skrynia_v3_2" "open_ram" (func $ram (result i32)))
+      (import "skrynia_v3_2" "open_disk" (func $disk (param i64 i64 i32) (result i32)))
+      (import "skrynia_v3_2" "open_directory" (func $dir (param i64 i64) (result i32)))
+      (import "skrynia_v3_2" "next_entry" (func $next (param i32 i64 i64) (result i32)))
+      (import "skrynia_v3_2" "truncate" (func $tr (param i32 i64) (result i32)))
+      (import "skrynia_v3_2" "close" (func $close (param i32) (result i32)))
+      (import "skrynia_v3_2" "read1" (func $read (param i32) (result i32)))
+      (import "skrynia_v3_2" "write1" (func $write (param i32 i32) (result i32)))
       (memory (export "memory") 1)
       (data (i32.const 0) "user/.user/x")
       (func $eq (param $actual i32) (param $expected i32)

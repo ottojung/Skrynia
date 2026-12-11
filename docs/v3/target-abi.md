@@ -10,7 +10,7 @@
 > and are open to owner override. Items marked **[UNRESOLVED]** must not be
 > guessed or encoded as owner intent.
 
-## 1. Fixed function inventory (21 functions; ABI 3.1)
+## 1. Fixed function inventory (21 functions; ABI 3.2)
 
 All fixed ABI buffer pointers and lengths are `u64`, independent of WASM
 linear-memory width. A pointer addresses the calling instance's ordinary
@@ -19,11 +19,11 @@ scalar functions need not export or define memory. Scalar descriptors,
 table indices and byte values are ordinary integers. Descriptor offsets
 (including cas1) address the descriptor, not linear memory.
 
-**[K0-CHOICE] ABI versioning.** Fixed imports use namespace `skrynia_v3_1`.
+**[K0-CHOICE] ABI versioning.** Fixed imports use namespace `skrynia_v3_2`.
 The old namespace is not linked; a module importing old fixed functions
-must be rebuilt. POST /version includes `"abi":"skrynia_v3_1"`. The root
-entrypoint, named syscall namespace, and child single-function import
-conventions are unchanged. There is no old-pointer compatibility mode.
+must be rebuilt. POST /version includes `"abi":"skrynia_v3_2"`. The root and
+every evaluated program use the same entrypoint, kernel imports and named
+syscall namespace. There is no old-pointer compatibility mode.
 
 Buffer-based operations validate the complete requested range before any
 descriptor/file/RNG effect: missing or nonordinary exported memory is -3;
@@ -53,7 +53,7 @@ allocation, copying between instances, or memory growth is performed.
     i32 cas1(i32 fd, u64 offset, u32 expected, u32 desired);
     i64 now();
     i32 secure_random_bits(u64 dst, u64 bits);
-    i64 eval(u64 code, u64 code_size, i32 function, i32 arg0, i32 arg1);
+    i64 eval(u64 code, u64 code_size, i32 input_fd, i32 output_fd);
 
 Operator-defined named FFI imports in namespace `syscall` are additional
 functions with provider-defined integer signatures (section 6).
@@ -160,33 +160,38 @@ valid UTF-8 can be listed but cannot be used as ABI path operands.
 This is a recorded implementation choice,
 not a separate owner approval.
 
-## 4. Generic single-function eval
+## 4. Generic direct-ABI eval
 
-`eval` is the only kernel execution primitive. Code bytes are read from the evaluator's
-exported linear memory at `(code, code_size)` and snapshotted before validation
-and execution. No borrowed memory view survives instantiation or callback.
-The module imports zero or one function, selected by the evaluator; the kernel
-validates its exact ordered `i32`/`i64` parameter and result types against the
-child import. There is no binding array, no implicit import injection, no
-non-function import, no prescribed import name, no mandatory child linear memory and
-no implicit linear-memory copying or growth.
+`eval` is the only kernel execution primitive. Every evaluated program has
+exactly the same interface as the root: it exports
+`skrynia_main(input_fd, output_fd) -> i32`, imports only the fixed kernel
+functions in namespace `skrynia_v3_2` and configured operator-defined FFI in
+namespace `syscall`, and validates exactly like the root before instantiation.
+There is no supplied-function callback, selector, binding array, prescribed
+import name, or application protocol. Kernel buffer operations in the child
+address the child's own private linear memory; no memory is shared or copied
+implicitly between evaluator and child.
 
-**[K0-CHOICE] Eval conventions.** `eval` returns `0` on success and a negative
-code from section 2 on failure (trap, type mismatch, bounds, invalid code).
-`function = -1` means no supplied function and requires `arg0 = arg1 = 0`;
-`function >= 0` is an index into the evaluator’s exported `__indirect_function_table` and
-binds the child's single function import to that originating-context function
-after exact type validation. The entrypoint is either an exported
-`_start () -> ()` or the module start section, not both. Validate entrypoint
-and binding before instantiation, so invalid entrypoints cannot execute
-a start section. Trap/instantiation failure returns -5; invalid selectors,
-import types and entrypoints return -3. `arg0`/`arg1` are reserved when a
-function is supplied; they are not injected into its arguments. No owner
-decision assigns them further semantics. Results reach callers through shared
-RAM or the supplied function, not through the eval result.
-Each child uses a fresh store borrowing the suspended parent through a typed
-scalar trampoline. The originating function executes in its own context;
-sequential evaluations do not accumulate instances.
+Code bytes are read from the evaluator's exported linear memory at
+`(code, code_size)` and snapshotted before validation and execution. No
+borrowed memory view survives instantiation.
+
+**[K0-CHOICE] Eval conventions.** `eval(code, code_size, input_fd, output_fd)`
+invokes the child's `skrynia_main(input_fd, output_fd)`. It returns `0` when
+the child returns `0`, the child's negative status unchanged when the child
+returns a negative status, `-3` when the child returns a positive status or
+fails validation (invalid module, entrypoint, imports or FFI signatures), the
+section-2 memory error for a code range outside the evaluator's memory or
+missing memory, and `-5` on trap or instantiation failure. Validation happens
+before instantiation, so an invalid child cannot execute a start section; a
+start section that traps during instantiation returns `-5`. Each evaluation
+uses a fresh store and private memory. The per-request descriptor table is
+moved into the child store and restored on every return or trap, so handle
+identity and cursors are unchanged across the call. `eval` never opens or
+closes descriptors implicitly: the child may use, open and close any
+descriptor in the shared table, and remaining descriptors are cleaned up at
+request end. Nested `eval` is identical at every depth. Sequential evaluations
+do not accumulate instances in a long-lived store.
 
 Compilation and execution use ordinary upstream engine limits and defaults.
 The kernel does not add resource or security policy or circumvent existing

@@ -4,10 +4,10 @@ use super::{dir, kernel};
 fn root_directory_opens_through_linear_memory_and_syncs() {
     let d = dir("root-dir");
     let root = r#"(module
- (import "skrynia_v3_1" "open_directory" (func $od (param i64 i64) (result i32)))
- (import "skrynia_v3_1" "sync" (func $sy (param i32) (result i32)))
- (import "skrynia_v3_1" "close" (func $cl (param i32) (result i32)))
- (import "skrynia_v3_1" "write1" (func $sk_write1_0 (param i32 i32) (result i32)))(func $w (param $fd i32)(param $src i32)(param $len i32)(result i32)(local $i i32)(local $r i32)(block $done(loop $lp(br_if $done(i32.ge_u(local.get $i)(local.get $len)))(local.set $r(call $sk_write1_0(local.get $fd)(i32.load8_u(i32.add(local.get $src)(local.get $i)))))(if(i32.lt_s(local.get $r)(i32.const 0))(then(return(local.get $r))))(local.set $i(i32.add(local.get $i)(i32.const 1)))(br $lp)))(local.get $i))
+ (import "skrynia_v3_2" "open_directory" (func $od (param i64 i64) (result i32)))
+ (import "skrynia_v3_2" "sync" (func $sy (param i32) (result i32)))
+ (import "skrynia_v3_2" "close" (func $cl (param i32) (result i32)))
+ (import "skrynia_v3_2" "write1" (func $sk_write1_0 (param i32 i32) (result i32)))(func $w (param $fd i32)(param $src i32)(param $len i32)(result i32)(local $i i32)(local $r i32)(block $done(loop $lp(br_if $done(i32.ge_u(local.get $i)(local.get $len)))(local.set $r(call $sk_write1_0(local.get $fd)(i32.load8_u(i32.add(local.get $src)(local.get $i)))))(if(i32.lt_s(local.get $r)(i32.const 0))(then(return(local.get $r))))(local.set $i(i32.add(local.get $i)(i32.const 1)))(br $lp)))(local.get $i))
  (memory (export "memory") 1)
  (data (i32.const 0) "user/.")
  (func (export "skrynia_main") (param $in i32) (param $out i32) (result i32)

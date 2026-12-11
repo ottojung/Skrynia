@@ -1,6 +1,6 @@
 impl super::Syscalls {
     pub(crate) fn link(
-        mut self,
+        &self,
         linker: &mut wasmtime::Linker<crate::boot::vm::state::Vm>,
         module: &wasmtime::Module,
     ) -> Result<(), String> {
@@ -12,7 +12,7 @@ impl super::Syscalls {
         for name in imports {
             let equivalent = self
                 .calls
-                .remove(&name)
+                .get(&name)
                 .ok_or_else(|| format!("unsupported syscall: {name}"))?;
             (equivalent.link)(linker, &name)?;
         }

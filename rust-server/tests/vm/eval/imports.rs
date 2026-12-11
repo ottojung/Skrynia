@@ -1,41 +1,33 @@
 use super::call::call;
 
-const NOOP: &str = "(func $cb (global.set $g(i64.const 1)))";
+const MAIN: &str = r#"(func(export "skrynia_main")(param i32 i32)(result i32)(i32.const 0))"#;
 
 #[test]
-fn two_imports_are_rejected() {
-    let child = r#"(module(import "a" "x"(func))(import "b" "y"(func))(func(export "_start")))"#;
-    assert_eq!(call("two", child, 0, 0, 0, NOOP).0, -3);
+fn forbidden_module_import_is_rejected_before_instantiation() {
+    // The start section would trap if instantiated; validation must reject
+    // the forbidden import first, yielding -3 rather than the -5 trap.
+    let child = format!(
+        "(module(import \"a\" \"mark\" (func))(func $init(unreachable))(start $init){MAIN})"
+    );
+    assert_eq!(call("forbidden-import", &child, &[],).0, -3);
 }
 
 #[test]
-fn non_function_import_is_rejected() {
-    let child = r#"(module(import "a" "m"(memory 1))(func(export "_start")))"#;
-    assert_eq!(call("memory", child, -1, 0, 0, NOOP).0, -3);
+fn wrong_kernel_signature_is_rejected() {
+    let child = format!(
+        "(module(import \"skrynia_v3_2\" \"write1\" (func $w(param i64 i64)(result i32))){MAIN})"
+    );
+    assert_eq!(call("wrong-signature", &child, &[],).0, -3);
 }
 
 #[test]
-fn non_integer_signature_is_rejected() {
-    let child = r#"(module(import "a" "f"(func(param f32)))(func(export "_start")))"#;
-    assert_eq!(call("float", child, 0, 0, 0, NOOP).0, -3);
+fn non_function_kernel_import_is_rejected() {
+    let child = format!("(module(import \"skrynia_v3_2\" \"write1\" (memory 1)){MAIN})");
+    assert_eq!(call("memory-import", &child, &[],).0, -3);
 }
 
 #[test]
-fn mismatched_signature_is_rejected() {
-    let child = r#"(module(import "a" "f"(func(param i32)(result i32)))(func(export "_start")))"#;
-    let supplied = "(func $cb(param i64)(result i64)(local.get 0))";
-    assert_eq!(call("mismatch", child, 0, 0, 0, supplied).0, -3);
-}
-
-#[test]
-fn supplied_function_without_import_is_rejected() {
-    let child = "(module(func(export \"_start\")))";
-    assert_eq!(call("unused", child, 0, 0, 0, NOOP).0, -3);
-}
-
-#[test]
-fn tail_call_to_supplied_function_runs() {
-    let child = r#"(module(import "a" "f"(func $f(param i32)(result i32)))(func $go(result i32)(return_call $f(i32.const 1)))(func(export "_start")(drop(call $go))))"#;
-    let supplied = "(func $cb(param i32)(result i32)(global.set $g(i64.extend_i32_u(local.get 0)))(local.get 0))";
-    assert_eq!(call("tail", child, 0, 0, 0, supplied), (0, 1));
+fn unknown_kernel_name_is_rejected() {
+    let child = format!("(module(import \"skrynia_v3_2\" \"nope\" (func $n)){MAIN})");
+    assert_eq!(call("unknown-name", &child, &[],).0, -3);
 }

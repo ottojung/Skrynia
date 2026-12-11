@@ -12,7 +12,7 @@ not additional owner requirements.
 At startup the kernel loads, validates and compiles the operator-supplied
 `SKRYNIA_ROOT_WASM`. No root program is built in. The required entrypoint is
 `skrynia_main(input_fd: i32, output_fd: i32) -> i32`; there is no mandatory
-linear memory export. Only exact fixed kernel imports in namespace `skrynia_v3_1`
+linear memory export. Only exact fixed kernel imports in namespace `skrynia_v3_2`
 and configured typed named functions in namespace `syscall` are resolved.
 Unknown namespaces, unresolved imports and wrong types reject startup.
 
@@ -59,9 +59,10 @@ There are three distinct memory domains:
   or module private memory. Its allocation and protection are userland
   protocols, not per-program kernel partitions.
 
-An evaluated module receives at most one explicitly supplied function; it
-has no implicit descriptors, kernel functions, filesystem scope, memories
-or tables. The function executes in its originating context. A child instance
+An evaluated module has the same entrypoint, fixed kernel imports and
+configured FFI as the root, and its own private memory. It shares the request
+descriptor table, which is moved into the child and restored on return or
+trap; eval neither opens nor closes descriptors implicitly. A child instance
 is destroyed after evaluation. The kernel guarantees neither termination nor
 bounded resource consumption. Compilation,
 execution and all other resource/security policy belong to software; the

@@ -1,45 +1,34 @@
+use super::call::WRITE;
 use super::rig::{rig, wat_data};
 
 #[test]
-fn nested_eval_uses_supplied_function_in_originating_context() {
-    let inner = wat::parse_str("(module(func(export \"_start\")))").unwrap();
-    let outer = wat::parse_str(
-        r#"(module
-(import "app" "outer" (func $o(param i32 i32)(result i32)))
-(func(export "_start")(drop(call $o(i32.const 0)(i32.const 0)))))"#,
+fn nested_eval_is_identical_and_shares_descriptor_table() {
+    // Inner: bulk-writes "I" plus its freshly opened RAM descriptor number
+    // (3: root input 0, output 1, outer's RAM 2) to the output, returns -4.
+    let inner = wat::parse_str(
+        r#"(module (import "skrynia_v3_2" "open_ram" (func $or(result i32))) (import "skrynia_v3_2" "write" (func $wr(param i32 i64 i64)(result i64))) (import "skrynia_v3_2" "write1" (func $w1(param i32 i32)(result i32))) (memory(export "memory") 1) (data(i32.const 0) "I") (func(export "skrynia_main")(param $in i32)(param $out i32)(result i32) (drop(call $wr(local.get $out)(i64.const 0)(i64.const 1))) (drop(call $w1(local.get $out)(call $or))) (i32.const -4)))"#,
     )
     .unwrap();
-    let root = format!(
-        r#"(module
-(import "skrynia_v3_1" "eval" (func $e(param i64 i64 i32 i32 i32)(result i64)))
-(import "skrynia_v3_1" "write1" (func $sk_write1_0 (param i32 i32) (result i32)))(func $w (param $fd i32)(param $src i32)(param $len i32)(result i32)(local $i i32)(local $r i32)(block $done(loop $lp(br_if $done(i32.ge_u(local.get $i)(local.get $len)))(local.set $r(call $sk_write1_0(local.get $fd)(i32.load8_u(i32.add(local.get $src)(local.get $i)))))(if(i32.lt_s(local.get $r)(i32.const 0))(then(return(local.get $r))))(local.set $i(i32.add(local.get $i)(i32.const 1)))(br $lp)))(local.get $i))
-(table(export "__indirect_function_table") 1 funcref)
-(memory(export "memory") 2)
-(global $hits (mut i64)(i64.const 0))
-(func $cb(param i32 i32)(result i32)
-(local $s i64)
-(local.set $s(call $e(i64.const 4096)(i64.const {ilen})(i32.const -1)(i32.const 0)(i32.const 0)))
-(if(i64.eqz(local.get $s))(then(global.set $hits(i64.add(global.get $hits)(i64.const 1)))))
-(i32.const 0))
-(elem(i32.const 0) func $cb)
-{outer_data}
-{inner_data}
-(func(export "skrynia_main")(param $in i32)(param $out i32)(result i32)
-(local $r i64)
-(local.set $r(call $e(i64.const 0)(i64.const {olen})(i32.const 0)(i32.const 0)(i32.const 0)))
-(i64.store(i32.const 128)(local.get $r))
-(i64.store(i32.const 136)(global.get $hits))
-(drop(call $w(local.get $out)(i32.const 128)(i32.const 16)))
-(i32.const 0)))"#,
+    // Outer: opens a RAM descriptor, writes "O", nested-evals the inner
+    // program from its own private memory with the same descriptors, and
+    // propagates the inner status unchanged.
+    let outer = wat::parse_str(format!(
+        r#"(module (import "skrynia_v3_2" "eval" (func $e(param i64 i64 i32 i32)(result i64))) (import "skrynia_v3_2" "open_ram" (func $or(result i32))) (import "skrynia_v3_2" "write1" (func $w1(param i32 i32)(result i32))) (memory(export "memory") 2) {inner_data} (func(export "skrynia_main")(param $in i32)(param $out i32)(result i32) (local $r i64) (drop(call $or)) (drop(call $w1(local.get $out)(i32.const 79))) (local.set $r(call $e(i64.const 8192)(i64.const {ilen})(local.get $in)(local.get $out))) (i32.wrap_i64(local.get $r))))"#,
         ilen = inner.len(),
+        inner_data = wat_data(8192, &inner),
+    ))
+    .unwrap();
+    let root = format!(
+        r#"(module (import "skrynia_v3_2" "eval" (func $e(param i64 i64 i32 i32)(result i64))) {WRITE} (memory(export "memory") 1) {outer_data} (func(export "skrynia_main")(param $in i32)(param $out i32)(result i32) (local $r i64) (local.set $r(call $e(i64.const 0)(i64.const {olen})(local.get $in)(local.get $out))) (i64.store(i32.const 128)(local.get $r)) (drop(call $w(local.get $out)(i32.const 128)(i32.const 8))) (i32.const 0)))"#,
         olen = outer.len(),
         outer_data = wat_data(0, &outer),
-        inner_data = wat_data(4096, &inner),
     );
-    let r = rig("nested", &root);
+    let r = rig("nested-direct", &root);
     let out = r.kernel.invoke(&[]).unwrap();
-    let status = i64::from_le_bytes(out[0..8].try_into().unwrap());
-    let hits = i64::from_le_bytes(out[8..16].try_into().unwrap());
-    assert_eq!(status, 0);
-    assert_eq!(hits, 1, "inner eval must run through the supplied function");
+    let (body, status) = out.split_at(out.len() - 8);
+    assert_eq!(
+        body, b"OI\x03",
+        "nested child writes and descriptor numbering"
+    );
+    assert_eq!(i64::from_le_bytes(status.try_into().unwrap()), -4);
 }
