@@ -39,15 +39,3 @@ fn root_callback_tail_calls_a_nested_eval() {
     assert_eq!(i64::from_le_bytes(out[0..8].try_into().unwrap()), 0);
     assert_eq!(i64::from_le_bytes(out[8..16].try_into().unwrap()), 1);
 }
-
-#[test]
-fn entry_tail_calls_imported_function() {
-    let child = r#"(module
-(import "app" "mark" (func $m))
-(func (export "_start") (return_call $m)))"#;
-    let supplied = "(func $cb (global.set $g(i64.const 1)))";
-    assert_eq!(
-        crate::eval::call::call("tail-entry", child, 0, 0, 0, supplied),
-        (0, 1)
-    );
-}

@@ -2,6 +2,7 @@ mod context;
 mod recovery;
 mod root;
 mod tail;
+mod tail_entry;
 
 pub const EVAL: &str =
     r#"(import "skrynia_v3_1" "eval" (func $e(param i64 i64 i32 i32 i32)(result i64)))"#;
