@@ -32,3 +32,10 @@ fn supplied_function_without_import_is_rejected() {
     let child = "(module(func(export \"_start\")))";
     assert_eq!(call("unused", child, 0, 0, 0, NOOP).0, -3);
 }
+
+#[test]
+fn tail_call_to_supplied_function_runs() {
+    let child = r#"(module(import "a" "f"(func $f(param i32)(result i32)))(func $go(result i32)(return_call $f(i32.const 1)))(func(export "_start")(drop(call $go))))"#;
+    let supplied = "(func $cb(param i32)(result i32)(global.set $g(i64.extend_i32_u(local.get 0)))(local.get 0))";
+    assert_eq!(call("tail", child, 0, 0, 0, supplied), (0, 1));
+}
