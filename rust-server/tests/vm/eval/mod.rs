@@ -3,7 +3,7 @@ mod entry;
 mod imports;
 mod nested;
 mod repeated;
-mod rig;
+pub(crate) mod rig;
 mod snapshot;
 mod start;
 mod trap;

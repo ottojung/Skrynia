@@ -4,5 +4,6 @@ mod desc;
 mod desc_wrap;
 mod dir_next;
 mod eval;
+mod semantics;
 mod stream;
 mod target_spec;
