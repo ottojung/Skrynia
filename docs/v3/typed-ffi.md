@@ -22,8 +22,11 @@ as one segment. Names are unique; duplicates
 and missing or malformed type lists are rejected. A provider's `POST /version`,
 when present, must advertise the same descriptors under `"syscalls"` alongside
 `version` and `commit`; a mismatch is rejected before any module is
-instantiated. The kernel's `POST /version` serves its descriptors under the
-same `"syscalls"` key.
+instantiated. The kernel probes this provider route at startup and treats
+HTTP 404 or 405 as absence of optional metadata. This route overlaps with
+the call route for a function named `version`, so avoid using that name on
+an HTTP provider. The kernel's own `POST /version` serves its descriptors
+under the same `"syscalls"` key.
 
 ## Deterministic wire encoding
 
