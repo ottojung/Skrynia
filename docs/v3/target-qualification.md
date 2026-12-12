@@ -1,7 +1,7 @@
 # Skrynia target qualification plan (K0)
 
 This plan defines what may count as evidence for the owner-approved target in
-current `docs/intent-records` (ABI 3.2, 2026-12-11). It does not assert that the target is
+current `docs/intent-records` (ABI 3.3, 2026-12-12). It does not assert that the target is
 qualified. Old-ABI qualification results, pins and release gates are
 historical evidence only; they are not reused as new acceptance.
 
@@ -24,8 +24,10 @@ head. No result is reported from a dirty or unpushed checkout.
 2. **ABI conformance:** fixed 21-function inventory from `target-abi.md`;
    new versioned namespace, private linear-memory `u64` buffer validation,
    bulk read/write including EOF and partial progress, scalar read1/write1;
-   signed relative seek, forward input skips, and shared RAM growth with backing
-   and zeroes before success, atomic failure and tail discard; byte atomicity and
+   signed relative seek and forward input skips; atomic bounded truncation of
+   disk and RAM including opened file aliases and concurrent size changes;
+   RAM growth with backing and zeroes before success, atomic failure and tail
+   discard; byte atomicity and
    disjoint writes under concurrency; sequentially consistent single-byte CAS
    with release/acquire publication; root `open_directory("user/.")` / `open_directory("operator/.")` plus `sync`;
    generic direct-ABI `eval` with the root entrypoint, imports and FFI, fresh

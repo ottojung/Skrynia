@@ -1,3 +1,4 @@
+mod bounded;
 mod root_select;
 mod setup;
 use setup::setup;
@@ -21,7 +22,7 @@ fn disk_ops_modes_and_errors() {
     let mut b = [0u8; 5];
     assert_eq!(s.read(&mut fds, fd, &mut b).unwrap(), 5);
     assert_eq!(&b, b"hello");
-    s.truncate_fd(&mut fds, fd, 2).unwrap();
+    s.truncate_fd(&mut fds, fd, 2, 2).unwrap();
     s.seek_rel(&mut fds, fd, -5).unwrap();
     let mut c = [0u8; 5];
     assert_eq!(s.read(&mut fds, fd, &mut c).unwrap(), 2);

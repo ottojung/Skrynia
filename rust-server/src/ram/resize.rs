@@ -1,28 +1,22 @@
 use super::{
-    MAX_RAM_BYTES, Ram,
+    Ram,
     pages::{Page, Pages, SIZE},
 };
 use std::sync::atomic::Ordering;
 
 impl Ram {
-    pub fn truncate(&self, size: u64) -> Result<(), &'static str> {
-        self.truncate_with(size, Pages::allocate)
+    pub(crate) fn truncate_bounded(&self, bounds: crate::fs::Bounds) -> Result<(), &'static str> {
+        self.truncate_with(bounds, Pages::allocate)
     }
-
     pub(super) fn truncate_with(
         &self,
-        size: u64,
+        bounds: crate::fs::Bounds,
         allocate: impl FnMut() -> Result<Page, &'static str>,
     ) -> Result<(), &'static str> {
-        if size > MAX_RAM_BYTES {
-            // Logical oversize beyond the i64 seek representation is a
-            // range error (-6 via map_fs), not an allocation failure;
-            // genuine page-allocation failure keeps reporting "nospace".
-            return Err("overflow");
-        }
-        // Serialize size changes only. Retained pages are never copied or replaced.
+        // Keep the length check and the size change in the same critical section.
         let _guard = self.resize.lock().unwrap();
         let old = self.len();
+        let size = bounds.clamp(old);
         if size < old {
             self.size.store(size, Ordering::SeqCst);
             self.pages.retain_below(size.div_ceil(SIZE));

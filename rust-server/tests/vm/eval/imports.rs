@@ -15,19 +15,19 @@ fn forbidden_module_import_is_rejected_before_instantiation() {
 #[test]
 fn wrong_kernel_signature_is_rejected() {
     let child = format!(
-        "(module(import \"skrynia_v3_2\" \"write1\" (func $w(param i64 i64)(result i32))){MAIN})"
+        "(module(import \"skrynia_v3_3\" \"write1\" (func $w(param i64 i64)(result i32))){MAIN})"
     );
     assert_eq!(call("wrong-signature", &child, &[],).0, -3);
 }
 
 #[test]
 fn non_function_kernel_import_is_rejected() {
-    let child = format!("(module(import \"skrynia_v3_2\" \"write1\" (memory 1)){MAIN})");
+    let child = format!("(module(import \"skrynia_v3_3\" \"write1\" (memory 1)){MAIN})");
     assert_eq!(call("memory-import", &child, &[],).0, -3);
 }
 
 #[test]
 fn unknown_kernel_name_is_rejected() {
-    let child = format!("(module(import \"skrynia_v3_2\" \"nope\" (func $n)){MAIN})");
+    let child = format!("(module(import \"skrynia_v3_3\" \"nope\" (func $n)){MAIN})");
     assert_eq!(call("unknown-name", &child, &[],).0, -3);
 }

@@ -14,7 +14,7 @@ fn configured_ffi_is_available_to_child() {
     let child = wat::parse_str(
         r#"(module
 (import "syscall" "answer" (func $a(result i64)))
-(import "skrynia_v3_2" "write1" (func $w(param i32 i32)(result i32)))
+(import "skrynia_v3_3" "write1" (func $w(param i32 i32)(result i32)))
 (func(export "skrynia_main")(param $in i32)(param $out i32)(result i32)
 (drop(call $w(local.get $out)(i32.wrap_i64(call $a))))
 (i32.const 0)))"#,
@@ -22,7 +22,7 @@ fn configured_ffi_is_available_to_child() {
     .unwrap();
     let root = format!(
         r#"(module
-(import "skrynia_v3_2" "eval" (func $e(param i64 i64 i32 i32)(result i64)))
+(import "skrynia_v3_3" "eval" (func $e(param i64 i64 i32 i32)(result i64)))
 (memory(export "memory") 1)
 {data}
 (func(export "skrynia_main")(param $in i32)(param $out i32)(result i32)

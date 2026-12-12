@@ -1,6 +1,7 @@
 mod byte;
 mod io;
 mod seek;
+mod truncate;
 pub(super) use super::{Fs, Item, RootKind};
 
 impl Fs {

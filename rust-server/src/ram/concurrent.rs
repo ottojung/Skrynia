@@ -5,7 +5,7 @@ use std::thread;
 #[test]
 fn disjoint_writes_are_not_lost() {
     let r = Arc::new(Ram::new());
-    r.truncate(4096).unwrap();
+    r.truncate(4096, 4096).unwrap();
     let mut hs = Vec::new();
     for t in 0..4u64 {
         let w = r.clone();
@@ -28,11 +28,11 @@ fn disjoint_writes_are_not_lost() {
 #[test]
 fn concurrent_truncate_is_host_safe() {
     let r = Arc::new(Ram::new());
-    r.truncate(1024).unwrap();
+    r.truncate(1024, 1024).unwrap();
     let w = r.clone();
     let t = thread::spawn(move || {
         for n in [512, 2048, 256, 1024] {
-            w.truncate(n).unwrap();
+            w.truncate(n, n).unwrap();
         }
     });
     for i in 0..1024u64 {

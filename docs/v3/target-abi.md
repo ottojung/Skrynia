@@ -10,7 +10,7 @@
 > and are open to owner override. Items marked **[UNRESOLVED]** must not be
 > guessed or encoded as owner intent.
 
-## 1. Fixed function inventory (21 functions; ABI 3.2)
+## 1. Fixed function inventory (21 functions; ABI 3.3)
 
 All fixed ABI buffer pointers and lengths are `u64`, independent of WASM
 linear-memory width. A pointer addresses the calling instance's ordinary
@@ -19,11 +19,11 @@ scalar functions need not export or define memory. Scalar descriptors,
 table indices and byte values are ordinary integers. Descriptor offsets
 (including cas1) address the descriptor, not linear memory.
 
-**[K0-CHOICE] ABI versioning.** Fixed imports use namespace `skrynia_v3_2`.
+**[K0-CHOICE] ABI versioning.** Fixed imports use namespace `skrynia_v3_3`.
 The old namespace is not linked; a module importing old fixed functions
-must be rebuilt. POST /version includes `"abi":"skrynia_v3_2"`. The root and
+must be rebuilt. POST /version includes `"abi":"skrynia_v3_3"`. The root and
 every evaluated program use the same entrypoint, kernel imports and named
-syscall namespace. There is no old-pointer compatibility mode.
+syscall namespace. There is no old-ABI compatibility mode.
 
 Buffer-based operations validate the complete requested range before any
 descriptor/file/RNG effect: missing or nonordinary exported memory is -3;
@@ -41,7 +41,7 @@ allocation, copying between instances, or memory growth is performed.
     i32 read1(i32 fd);
     i32 write1(i32 fd, u32 byte);
     i64 seek(i32 fd, i64 shift);
-    i32 truncate(i32 fd, u64 size);
+    i32 truncate(i32 fd, i64 min, i64 max);
     i32 sync(i32 fd);
     i32 mkdir(u64 path, u64 len, u32 mode);
     i32 exists(u64 path, u64 len);
@@ -113,6 +113,22 @@ skip clamps the cursor to end-of-stream (subsequent `read1` is `-1`), and a
 negative shift is `-4`. Output-only streams accept only `shift = 0`; a nonzero
 shift is `-4` (no implicit zero-fill or partial side effects).
 
+**Bounded truncate.** `truncate(fd, min, max)` atomically clamps the current
+length of an ordinary disk file or shared RAM into the inclusive interval and
+returns `0` on success. A bound of `-1` is omitted; minimum only grows,
+maximum only shrinks, and equal bounds set an exact size. Both omitted, or
+the current length already in range, leaves the object unchanged but still
+validates the descriptor and write permission. A bound below `-1`, or an
+explicit minimum larger than the explicit maximum, is `-3`. Truncation does
+not move any descriptor cursor.
+
+Disk truncation is atomic with respect to other truncations (including
+open-time truncation) and scalar/bulk disk writes through this kernel
+process, on every descriptor referring to the same opened file. Different
+names for that file do not bypass this guarantee. Direct filesystem changes
+and other processes are outside this guarantee. Disk writes keep their
+ordinary behavior and may still extend the file; use `sync` for durability.
+
 ## 3. Shared RAM and single-byte CAS
 
 There is exactly one unpartitioned, dynamically resizable shared RAM object.
@@ -120,8 +136,7 @@ There is exactly one unpartitioned, dynamically resizable shared RAM object.
 before reporting success. Later writes and CAS do not allocate RAM pages or
 page-table storage. Shrinking discards the tail. A reported backing allocation
 failure is `-5` and leaves the previous length and retained bytes unchanged.
-Truncation beyond `i64::MAX` returns `-6` without resizing because seek returns a
-nonnegative i64 position. This is an ABI representation boundary, not a
+The largest representable explicit bound is `i64::MAX`, not a separate
 resource quota. The kernel cannot report a failure if the host terminates
 the process during resource exhaustion.
 Ordinary reads/writes guarantee individual byte atomicity and disjoint
@@ -167,7 +182,7 @@ not a separate owner approval.
 `eval` is the only kernel execution primitive. Every evaluated program has
 exactly the same interface as the root: it exports
 `skrynia_main(input_fd, output_fd) -> i32`, imports only the fixed kernel
-functions in namespace `skrynia_v3_2` and configured operator-defined FFI in
+functions in namespace `skrynia_v3_3` and configured operator-defined FFI in
 namespace `syscall`, and validates exactly like the root before instantiation.
 There is no supplied-function callback, selector, binding array, prescribed
 import name, or application protocol. Kernel buffer operations in the child

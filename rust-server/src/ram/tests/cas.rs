@@ -6,7 +6,7 @@ use std::thread;
 fn cas_publishes_prior_byte_writes() {
     let r = Arc::new(Ram::new());
     let flag = 4096;
-    r.truncate(flag + 1).unwrap();
+    r.truncate((flag + 1) as i64, (flag + 1) as i64).unwrap();
     // Data and flag live on distinct shards.
     let w = r.clone();
     let t = thread::spawn(move || {

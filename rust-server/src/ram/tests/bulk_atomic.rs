@@ -5,7 +5,7 @@ use std::thread;
 #[test]
 fn disjoint_bulk_writes_keep_their_bytes() {
     let r = Arc::new(Ram::new());
-    r.truncate(4096).unwrap();
+    r.truncate(4096, 4096).unwrap();
     let writers: Vec<_> = (0..4u64)
         .map(|t| {
             let w = r.clone();

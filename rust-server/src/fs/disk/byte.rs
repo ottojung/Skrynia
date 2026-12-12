@@ -17,6 +17,7 @@ pub fn write1(e: &mut Entry, byte: u8) -> Result<(), &'static str> {
     if !e.can_write {
         return Err("perm");
     }
+    let _guard = e.mutation.read().unwrap();
     e.file.write_all(&[byte]).map_err(|_| "io")
 }
 

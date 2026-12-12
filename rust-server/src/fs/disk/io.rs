@@ -11,6 +11,7 @@ pub fn write(e: &mut Entry, src: &[u8]) -> Result<usize, &'static str> {
     if !e.can_write {
         return Err("perm");
     }
+    let _guard = e.mutation.read().unwrap();
     e.file.write(src).map_err(|_| "io")
 }
 pub fn seek(e: &mut Entry, off: u64) -> Result<(), &'static str> {
@@ -19,11 +20,17 @@ pub fn seek(e: &mut Entry, off: u64) -> Result<(), &'static str> {
         .map_err(|_| "io")
         .map(|_| ())
 }
-pub fn truncate(e: &Entry, size: u64) -> Result<(), &'static str> {
+pub(crate) fn truncate(e: &Entry, bounds: crate::fs::Bounds) -> Result<(), &'static str> {
     if !e.can_write {
         return Err("perm");
     }
-    e.file.set_len(size).map_err(|_| "io")
+    let _guard = e.mutation.write().unwrap();
+    let current = e.file.metadata().map_err(|_| "io")?.len();
+    let size = bounds.clamp(current);
+    if size != current {
+        e.file.set_len(size).map_err(|_| "io")?;
+    }
+    Ok(())
 }
 pub fn sync(e: &Entry) -> Result<(), &'static str> {
     e.file.sync_all().map_err(|_| "io")

@@ -15,15 +15,4 @@ impl Fs {
             _ => Err("badfd"),
         }
     }
-    pub fn truncate_ram(
-        &self,
-        fds: &mut crate::fs::table::Table<Item>,
-        fd: crate::fs::Fd,
-        size: u64,
-    ) -> Result<(), &'static str> {
-        match fds.get(fd) {
-            Some(Item::Ram(_)) => self.ram.truncate(size),
-            _ => Err("badfd"),
-        }
-    }
 }

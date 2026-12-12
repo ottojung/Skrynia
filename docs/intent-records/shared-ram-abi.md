@@ -14,7 +14,8 @@ implicitly share or copy linear memory between instances. Descriptor offsets
 interpretations remain provider-defined.
 
 RAM is unpartitioned by the machine; allocation and protection policies
-belong to software. RAM remains dynamically resizable via truncate:
+belong to software. RAM starts empty. The current length is clamped to the
+requested truncate bounds as one atomic size operation:
 growth allocates backing and initializes newly exposed bytes to zero before
 success; an in-range write or CAS must not be the first allocation of backing
 for those bytes. A reported growth failure preserves the preceding length

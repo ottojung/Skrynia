@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 #[test]
 fn truncate_waits_for_span_guard_release() {
     let r = Arc::new(Ram::new());
-    r.truncate(8192).unwrap();
+    r.truncate(8192, 8192).unwrap();
     r.write_byte(4096, 7).unwrap();
     let (tx, rx) = mpsc::channel();
     let (tx2, rx2) = mpsc::channel();
@@ -21,7 +21,7 @@ fn truncate_waits_for_span_guard_release() {
     });
     rx.recv_timeout(Duration::from_secs(10)).unwrap();
     let trunc_ram = r.clone();
-    let th = thread::spawn(move || trunc_ram.truncate(0).unwrap());
+    let th = thread::spawn(move || trunc_ram.truncate(0, 0).unwrap());
     let deadline = Instant::now() + Duration::from_secs(10);
     while !r.is_empty() && Instant::now() < deadline {
         thread::yield_now();

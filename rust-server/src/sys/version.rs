@@ -32,7 +32,7 @@ pub fn info(
     Ok(serde_json::json!({
         "version": version,
         "commit": commit,
-        "abi": "skrynia_v3_2",
+        "abi": "skrynia_v3_3",
         "syscalls": crate::sys::signature::to_list(signatures),
     }))
 }

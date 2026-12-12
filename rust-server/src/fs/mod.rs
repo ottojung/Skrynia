@@ -1,3 +1,5 @@
+mod bounds;
+pub(crate) use bounds::Bounds;
 pub mod dir;
 pub mod disk;
 pub mod node;
