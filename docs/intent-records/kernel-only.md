@@ -28,3 +28,16 @@ Downstream application, protocol, authentication, SDK, gateway, administration
 and service designs belong in their own repositories, never here.
 The generic root entrypoint, execution ABI and explicit exclusions from
 kernel responsibility are in scope. Git history preserves removed designs.
+
+$id-3424869844641259
+title: ABI storage is private
+date: 2026/12/12
+source: @ottojung
+kind: requirement
+
+All files created through the Skrynia ABI are private. The operator must keep
+both configured filesystem roots private. A public file server must not mount
+either ABI storage tree or serve directly from it. Any public directory entry
+for an ABI file must be created separately through an explicit call to
+configured named FFI. The native kernel does not implement publication or
+assign publicity to a stored file.
