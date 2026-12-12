@@ -15,7 +15,7 @@ pub fn map_fs(e: &'static str) -> i32 {
         "overflow" => E_RANGE,
         "invalid" | "escape" | "null" | "empty" | "absolute" | "root" => E_INVAL,
         "oob" | "range" | "unaligned" | "limit" => E_BOUNDS,
-        "io" | "open" => E_IO,
+        "io" | "open" | "nospace" => E_IO,
         _ => E_IO,
     }
 }

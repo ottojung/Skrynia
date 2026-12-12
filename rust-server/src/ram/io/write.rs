@@ -12,8 +12,7 @@ impl Ram {
         }
         let mut pos = 0;
         while pos < limit {
-            let result = self.span(off + pos as u64, limit - pos, true, |page, at, n| {
-                let page = page.expect("allocated");
+            let result = self.span(off + pos as u64, limit - pos, |page, at, n| {
                 for (cell, byte) in page[at..at + n].iter().zip(&src[pos..pos + n]) {
                     cell.store(*byte, Ordering::SeqCst);
                 }

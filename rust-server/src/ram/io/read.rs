@@ -6,14 +6,10 @@ impl Ram {
         let mut pos = 0;
         let limit = self.len().saturating_sub(off).min(dst.len() as u64) as usize;
         while pos < limit {
-            let result = self.span(off + pos as u64, limit - pos, false, |page, at, n| {
+            let result = self.span(off + pos as u64, limit - pos, |page, at, n| {
                 let target = &mut dst[pos..pos + n];
-                if let Some(page) = page {
-                    for (byte, cell) in target.iter_mut().zip(&page[at..at + n]) {
-                        *byte = cell.load(Ordering::SeqCst);
-                    }
-                } else {
-                    target.fill(0);
+                for (byte, cell) in target.iter_mut().zip(&page[at..at + n]) {
+                    *byte = cell.load(Ordering::SeqCst);
                 }
                 n
             });

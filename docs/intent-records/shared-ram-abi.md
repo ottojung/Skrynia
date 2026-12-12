@@ -15,7 +15,10 @@ interpretations remain provider-defined.
 
 RAM is unpartitioned by the machine; allocation and protection policies
 belong to software. RAM remains dynamically resizable via truncate:
-growth initializes newly exposed bytes to zero, shrink discards the tail.
+growth allocates backing and initializes newly exposed bytes to zero before
+success; an in-range write or CAS must not be the first allocation of backing
+for those bytes. A reported growth failure preserves the preceding length
+and bytes. Shrink discards the tail.
 Ordinary RAM reads and writes guarantee individual byte atomicity, not
 atomic multi-byte transfers or snapshots. Disjoint writes must not erase
 one another. CAS is the special atomic synchronization operation and
