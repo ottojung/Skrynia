@@ -185,12 +185,12 @@ section-2 memory error for a code range outside the evaluator's memory or
 missing memory, and `-5` on trap or instantiation failure. Validation happens
 before instantiation, so an invalid child cannot execute a start section; a
 start section that traps during instantiation returns `-5`. Each evaluation
-uses a fresh store and private memory. The per-request descriptor table is
-moved into the child store and restored on every return or trap, so handle
-identity and cursors are unchanged across the call. `eval` never opens or
-closes descriptors implicitly: the child may use, open and close any
-descriptor in the shared table, and remaining descriptors are cleaned up at
-request end. Nested `eval` is identical at every depth. Sequential evaluations
+uses a fresh store and private memory. The per-request descriptor table moves
+into the child store. On return or trap, the parent receives that same table
+as the child left it: cursor changes persist, newly opened descriptors remain
+open, and closed descriptors remain closed. `eval` itself does not open,
+close or rewind descriptors. Remaining descriptors are cleaned up at request
+end. Nested `eval` is identical at every depth. Sequential evaluations
 do not accumulate instances in a long-lived store.
 
 Compilation and execution use ordinary upstream engine limits and defaults.

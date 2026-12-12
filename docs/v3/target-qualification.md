@@ -28,8 +28,9 @@ head. No result is reported from a dirty or unpushed checkout.
    disjoint writes under concurrency; sequentially consistent single-byte CAS
    with release/acquire publication; root `open_directory("user/.")` / `open_directory("operator/.")` plus `sync`;
    generic direct-ABI `eval` with the root entrypoint, imports and FFI, fresh
-   child stores and private memory, the request descriptor table moved and
-   restored unchanged, explicit input/output descriptors, nested eval;
+   child stores and private memory, the same request descriptor table returned
+   in the state the child left it on return or trap (including cursor changes,
+   opens and closes), explicit input/output descriptors, nested eval;
    private eval code snapshots; arbitrary typed named FFI with discovery and no replay.
 3. **Failure and durability:** bounds, EOF, invalid operands, descriptor and
    path errors, trap recovery, crash/restart durability of directory
