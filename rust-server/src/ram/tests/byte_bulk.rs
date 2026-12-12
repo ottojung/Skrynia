@@ -4,7 +4,7 @@ use super::Ram;
 fn bulk_and_byte_access_agree() {
     let r = Ram::new();
     let n = 8192usize;
-    r.truncate(n as u64).unwrap();
+    r.truncate(n as i64, n as i64).unwrap();
     for i in 0..n {
         r.write_byte(i as u64, (i % 251) as u8).unwrap();
     }

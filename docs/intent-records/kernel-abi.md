@@ -15,7 +15,7 @@ choices are specified in ../v3/target-abi.md):
     i32 read1(i32 fd);
     i32 write1(i32 fd, u32 byte);
     i64 seek(i32 fd, i64 shift);
-    i32 truncate(i32 fd, u64 size);
+    i32 truncate(i32 fd, i64 min, i64 max);
     i32 sync(i32 fd);
     i32 mkdir(u64 path, u64 len, u32 mode);
     i32 exists(u64 path, u64 len);
@@ -36,6 +36,11 @@ syscall. The ABI must be versioned so older incompatible guests cannot link
 silently. read/write are bulk descriptor transfers; read1/write1 remain byte
 transfers without memory requirements.
 seek is relative and signed; input supports nonnegative shifts.
+truncate atomically clamps a writable file or RAM to optional inclusive
+minimum and maximum bounds (`-1` means omitted), preserving the cursor.
+Disk size changes synchronize with other kernel writes and truncations of
+the same opened file regardless of path; filesystem mutations outside the
+kernel process are not covered.
 CAS compares and conditionally replaces exactly one RAM byte. The cas1
 signature returns the observed byte directly (0..255), or a negative
 error; expected and desired must be in 0..255. No CAS buffer or multi-byte

@@ -13,9 +13,6 @@ mod retained;
 #[cfg(test)]
 mod tests;
 
-// Largest logical size representable by the signed seek result.
-pub const MAX_RAM_BYTES: u64 = i64::MAX as u64;
-
 #[derive(Debug, Default)]
 pub struct Ram {
     size: AtomicU64,
@@ -26,6 +23,9 @@ pub struct Ram {
 impl Ram {
     pub fn new() -> Self {
         Self::default()
+    }
+    pub fn truncate(&self, min: i64, max: i64) -> Result<(), &'static str> {
+        self.truncate_bounded(crate::fs::Bounds::new(min, max)?)
     }
     pub fn len(&self) -> u64 {
         self.size.load(Ordering::SeqCst)

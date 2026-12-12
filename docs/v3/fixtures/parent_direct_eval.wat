@@ -2,8 +2,8 @@
   ;; Reads an evaluated program from the input descriptor into private
   ;; memory, then evaluates it with its own input/output descriptors.
   ;; The child has the same kernel ABI and entrypoint as this root.
-  (import "skrynia_v3_2" "read1" (func $read (param i32) (result i32)))
-  (import "skrynia_v3_2" "eval" (func $eval (param i64 i64 i32 i32) (result i64)))
+  (import "skrynia_v3_3" "read1" (func $read (param i32) (result i32)))
+  (import "skrynia_v3_3" "eval" (func $eval (param i64 i64 i32 i32) (result i64)))
   (memory (export "memory") 1)
   (func (export "skrynia_main")
     (param $in i32) (param $out i32) (result i32)

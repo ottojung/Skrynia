@@ -6,7 +6,7 @@ use std::thread;
 fn bulk_writes_publish_through_cas() {
     let r = Arc::new(Ram::new());
     let flag = 4096;
-    r.truncate(flag + 1).unwrap();
+    r.truncate((flag + 1) as i64, (flag + 1) as i64).unwrap();
     r.write(0, &[0; 4096]).unwrap();
     r.write(flag, &[0]).unwrap();
     let w = r.clone();

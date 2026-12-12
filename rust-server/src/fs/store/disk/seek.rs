@@ -32,18 +32,4 @@ impl Fs {
             None => Err("badfd"),
         }
     }
-    pub fn truncate_fd(
-        &self,
-        fds: &mut crate::fs::table::Table<Item>,
-        fd: crate::fs::Fd,
-        size: u64,
-    ) -> Result<(), &'static str> {
-        match fds.get(fd) {
-            Some(Item::Input(_) | Item::Output(_)) => Err("perm"),
-            Some(Item::Ram(_)) => self.ram.truncate(size),
-            Some(Item::File(e)) => crate::fs::disk::truncate(e, size),
-            Some(Item::Dir(_)) => Err("unsupported"),
-            None => Err("badfd"),
-        }
-    }
 }

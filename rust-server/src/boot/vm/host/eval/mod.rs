@@ -7,7 +7,7 @@ mod snapshot;
 pub fn add(linker: &mut wasmtime::Linker<crate::boot::vm::state::Vm>) -> Result<(), String> {
     linker
         .func_wrap(
-            "skrynia_v3_2",
+            "skrynia_v3_3",
             "eval",
             |mut c: wasmtime::Caller<'_, crate::boot::vm::state::Vm>,
              code: u64,

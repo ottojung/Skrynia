@@ -31,8 +31,8 @@ fn large_valid_root_and_evaluated_modules_execute() {
         .unwrap(),
     );
     let root = r#"(module
-      (import "skrynia_v3_2" "read" (func $r (param i32 i64 i64) (result i64)))
-      (import "skrynia_v3_2" "eval" (func $e (param i64 i64 i32 i32) (result i64)))
+      (import "skrynia_v3_3" "read" (func $r (param i32 i64 i64) (result i64)))
+      (import "skrynia_v3_3" "eval" (func $e (param i64 i64 i32 i32) (result i64)))
       (memory (export "memory") 160)
       (func (export "skrynia_main") (param $in i32) (param i32) (result i32)
         (local $pos i64) (local $n i64)

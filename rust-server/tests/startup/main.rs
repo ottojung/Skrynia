@@ -41,10 +41,9 @@ fn boot_rejects_empty_root_abi() {
 #[test]
 fn ram_max_limit() {
     let ram = libskrynia::ram::Ram::new();
-    assert!(ram.truncate(64 * 1024 * 1024).is_ok());
-    assert!(ram.truncate(libskrynia::ram::MAX_RAM_BYTES + 1).is_err());
+    assert!(ram.truncate(64 * 1024 * 1024, 64 * 1024 * 1024).is_ok());
 }
-mod abi32;
+mod abi33;
 mod case;
 mod exports;
 mod imports;

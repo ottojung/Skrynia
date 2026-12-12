@@ -5,8 +5,8 @@ use std::thread;
 #[test]
 fn retained_bytes_survive_overlapping_resizes() {
     let r = Arc::new(Ram::new());
-    let stable = 128 * 1024;
-    r.truncate(stable).unwrap();
+    let stable = 128 * 1024u64;
+    r.truncate(stable as i64, stable as i64).unwrap();
     let start = Arc::new(Barrier::new(3));
     thread::scope(|scope| {
         let begin = start.clone();
@@ -14,8 +14,9 @@ fn retained_bytes_survive_overlapping_resizes() {
         scope.spawn(move || {
             begin.wait();
             for _ in 0..64 {
-                ram.truncate(stable * 2).unwrap();
-                ram.truncate(stable).unwrap();
+                ram.truncate((stable * 2) as i64, (stable * 2) as i64)
+                    .unwrap();
+                ram.truncate(stable as i64, stable as i64).unwrap();
             }
         });
         let begin = start.clone();
