@@ -61,8 +61,9 @@ There are three distinct memory domains:
 
 An evaluated module has the same entrypoint, fixed kernel imports and
 configured FFI as the root, and its own private memory. It shares the request
-descriptor table, which is moved into the child and restored on return or
-trap; eval neither opens nor closes descriptors implicitly. A child instance
+descriptor table. On return or trap, the parent gets the table back in the
+state the child left it, including cursor changes and any opens or closes.
+Eval itself does not open, close or rewind descriptors. The child instance
 is destroyed after evaluation. The kernel guarantees neither termination nor
 bounded resource consumption. Compilation,
 execution and all other resource/security policy belong to software; the

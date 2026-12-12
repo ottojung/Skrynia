@@ -14,11 +14,13 @@ binding array, or implicit cross-memory access. Kernel buffer operations in a
 child address only the child's private memory, and no data is copied between
 linear memories implicitly.
 
-The per-request descriptor table is shared by moving it into the child and
-restoring it on every return or trap, so handle identity and cursors are
-unchanged across eval. A child has no automatic privilege reduction: it may
-open and close descriptors like any other program, eval closes none
-implicitly, and cleanup happens at request end. Input and output descriptors
+The per-request descriptor table moves into the child and returns to the
+parent in the state the child left it, including on a trap. Reads, writes and
+seeks that advance or move a cursor are not undone. Descriptors the child opens
+remain open, and descriptors it closes remain closed. Handles still refer to
+the same resources unless closed. A child has no automatic privilege reduction.
+Eval does not open or close descriptors itself; remaining descriptors are
+cleaned up at request end. Input and output descriptors
 are passed explicitly. Nested eval is identical at every depth. The kernel
 prescribes no import name beyond the fixed ABI and configured FFI namespaces
 and no application protocol.

@@ -24,9 +24,9 @@ pub fn eval(
     if crate::boot::validate::check_syscalls(&module, &signatures).is_err() {
         return ERR_INVAL;
     }
-    // Move the request descriptor table into the child store and restore it
-    // on every outcome, including traps. Handle identity and cursors are
-    // unchanged across the call; eval never closes descriptors implicitly.
+    // Return the same descriptor table on every outcome, including traps.
+    // The child's opens, closes and cursor changes persist; eval does not
+    // open, close or rewind descriptors itself.
     let table = std::mem::replace(&mut c.data_mut().fds, crate::fs::table::Table::new());
     super::entry::execute(c, &module, input_fd, output_fd, table)
 }
