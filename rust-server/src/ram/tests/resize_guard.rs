@@ -13,7 +13,7 @@ fn truncate_waits_for_span_guard_release() {
     let span_ram = r.clone();
     let check_ram = r.clone();
     let h = thread::spawn(move || {
-        let _ = span_ram.span(4096, 1, false, |_page, _at, _n| {
+        let _ = span_ram.span(4096, 1, |_page, _at, _n| {
             assert!(check_ram.pages.shard(1).try_write().is_err());
             let _ = tx.send(());
             let _ = rx2.recv();
@@ -23,10 +23,10 @@ fn truncate_waits_for_span_guard_release() {
     let trunc_ram = r.clone();
     let th = thread::spawn(move || trunc_ram.truncate(0).unwrap());
     let deadline = Instant::now() + Duration::from_secs(10);
-    while r.len() != 0 && Instant::now() < deadline {
+    while !r.is_empty() && Instant::now() < deadline {
         thread::yield_now();
     }
-    let published = r.len() == 0;
+    let published = r.is_empty();
     let finished = th.is_finished();
     let _ = tx2.send(());
     h.join().unwrap();

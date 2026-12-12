@@ -7,9 +7,7 @@ fn cas_publishes_prior_byte_writes() {
     let r = Arc::new(Ram::new());
     let flag = 4096;
     r.truncate(flag + 1).unwrap();
-    // Preallocate distinct shards so lazy allocation cannot publish the data.
-    r.write_byte(0, 0).unwrap();
-    r.write_byte(flag, 0).unwrap();
+    // Data and flag live on distinct shards.
     let w = r.clone();
     let t = thread::spawn(move || {
         w.write_byte(0, 0xab).unwrap();

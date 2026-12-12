@@ -24,7 +24,8 @@ head. No result is reported from a dirty or unpushed checkout.
 2. **ABI conformance:** fixed 21-function inventory from `target-abi.md`;
    new versioned namespace, private linear-memory `u64` buffer validation,
    bulk read/write including EOF and partial progress, scalar read1/write1;
-   signed relative seek, forward input skips, shared RAM and dynamic resize; byte atomicity and
+   signed relative seek, forward input skips, and shared RAM growth with backing
+   and zeroes before success, atomic failure and tail discard; byte atomicity and
    disjoint writes under concurrency; sequentially consistent single-byte CAS
    with release/acquire publication; root `open_directory("user/.")` / `open_directory("operator/.")` plus `sync`;
    generic direct-ABI `eval` with the root entrypoint, imports and FFI, fresh

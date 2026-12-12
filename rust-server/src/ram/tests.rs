@@ -1,4 +1,7 @@
-use super::Ram;
+use super::{
+    Ram,
+    pages::{Pages, SIZE},
+};
 mod bulk;
 mod bulk_atomic;
 mod bulk_cas;
@@ -27,14 +30,16 @@ fn truncate_grows_zeroes_and_shrinks() {
 }
 
 #[test]
-fn sparse_ram_supports_offsets_beyond_four_gib() {
+fn growth_installs_backing_before_access() {
     let r = Ram::new();
-    let at = 5u64 << 30;
-    r.truncate(at + 2).unwrap();
-    assert_eq!(r.read_byte(at).unwrap(), 0);
-    assert_eq!(r.cas1(at, 0, 73).unwrap(), 0);
-    assert_eq!(r.read_byte(at).unwrap(), 73);
-    r.truncate(at).unwrap();
-    r.truncate(at + 2).unwrap();
-    assert_eq!(r.read_byte(at).unwrap(), 0);
+    assert_eq!(r.len(), 0);
+    let count = 67;
+    r.truncate((count - 1) * SIZE + 1).unwrap();
+    for index in 0..count {
+        let pages = r.pages.shard(index).read().unwrap();
+        assert_eq!(pages[Pages::slot(index)].len(), SIZE as usize);
+    }
+    assert_eq!(r.read_byte((count - 1) * SIZE), Ok(0));
+    assert_eq!(r.write_byte((count - 1) * SIZE, 0x4d), Ok(()));
+    assert_eq!(r.read_byte((count - 1) * SIZE), Ok(0x4d));
 }

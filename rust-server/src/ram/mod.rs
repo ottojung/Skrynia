@@ -14,7 +14,6 @@ mod retained;
 mod tests;
 
 // Largest logical size representable by the signed seek result.
-// Physical storage is allocated lazily, not at truncate time.
 pub const MAX_RAM_BYTES: u64 = i64::MAX as u64;
 
 #[derive(Debug, Default)]

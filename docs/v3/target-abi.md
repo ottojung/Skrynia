@@ -116,12 +116,14 @@ shift is `-4` (no implicit zero-fill or partial side effects).
 ## 3. Shared RAM and single-byte CAS
 
 There is exactly one unpartitioned, dynamically resizable shared RAM object.
-`truncate` grows with zero-initialized bytes and shrinks by discarding the
-tail. The sparse reference implementation does not impose the former 64 MiB
-logical limit: the largest supported size is i64::MAX bytes because seek
-returns a nonnegative i64 position. Truncation beyond this range returns `-6`
-without resizing. Physical page allocation can fail.
-This is an ABI representation boundary, not a resource quota.
+`truncate` grows by backing and zero-initializing the newly in-range bytes
+before reporting success. Later writes and CAS do not allocate RAM pages or
+page-table storage. Shrinking discards the tail. A reported backing allocation
+failure is `-5` and leaves the previous length and retained bytes unchanged.
+Truncation beyond `i64::MAX` returns `-6` without resizing because seek returns a
+nonnegative i64 position. This is an ABI representation boundary, not a
+resource quota. The kernel cannot report a failure if the host terminates
+the process during resource exhaustion.
 Ordinary reads/writes guarantee individual byte atomicity and disjoint
 writes do not erase one another; no global RAM mutex is required. Allocation,
 protection and synchronization protocols belong to software.
