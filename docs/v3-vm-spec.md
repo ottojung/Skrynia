@@ -80,6 +80,15 @@ absolute path, parent traversal, empty segments or trailing slash. No artificial
 uses descriptor-relative traversal and rejects symlink traversal; lexical
 validation alone is insufficient.
 
+Both configured roots are private storage. Every file created through the ABI
+is private; creating or modifying a file does not publish it. The operator
+must not mount either ABI storage tree in a public file server or serve
+directly from it. A public directory entry for an ABI file must be created
+separately as the explicit effect of a call through configured named FFI.
+Authorization and publication effects are defined outside the kernel, which
+has no built-in publication operation. See the [private storage intent
+record](intent-records/kernel-only.md).
+
 Descriptors are opaque nonnegative i32 handles; stale or closed handles
 must not alias a live resource. Each descriptor has its own cursor. Bulk read/write use private linear buffers;
 read1/write1 require no buffer. The machine ABI defines relative
