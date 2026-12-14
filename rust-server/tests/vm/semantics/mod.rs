@@ -1,7 +1,10 @@
 mod br_table;
 mod call_indirect;
+mod call_indirect_dedup;
 mod multi_memory;
+mod nested_eval;
 mod simd;
+mod tail_host_import;
 
 use crate::eval::rig::rig;
 
