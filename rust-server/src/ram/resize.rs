@@ -15,6 +15,15 @@ fn allocate(file: &File, old: u64, size: u64) -> Result<(), &'static str> {
 
 impl Ram {
     pub(crate) fn truncate_bounded(&self, bounds: crate::fs::Bounds) -> Result<(), &'static str> {
+        // A clamp that changes nothing linearizes at this shared length
+        // observation. It need not wait for an unrelated provider call.
+        {
+            let file = access(self, false)?;
+            let size = file.metadata().map_err(|_| "io")?.len();
+            if bounds.clamp(size) == size {
+                return Ok(());
+            }
+        }
         self.truncate_with(bounds, allocate)
     }
     pub(super) fn truncate_with(
