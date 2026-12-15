@@ -1,9 +1,10 @@
 impl crate::boot::Kernel {
-    pub fn start_with_syscalls(
+    pub(crate) fn start_with_ram(
         root_wasm: &std::path::Path,
         operator_dir: &std::path::Path,
         user_dir: &std::path::Path,
         syscalls: crate::Syscalls,
+        ram: crate::ram::Ram,
     ) -> Result<Self, String> {
         let cfg = crate::boot::engine::engine_config();
         let engine = wasmtime::Engine::new(&cfg).map_err(|e| format!("engine: {e}"))?;
@@ -21,7 +22,7 @@ impl crate::boot::Kernel {
         let operator = std::sync::Arc::new(crate::fs::root::Root::open(operator_dir)?);
         let user = std::sync::Arc::new(crate::fs::root::Root::open(user_dir)?);
         crate::boot::distinct::ensure_distinct(&operator, &user, operator_dir, user_dir)?;
-        let ram = std::sync::Arc::new(crate::ram::Ram::new());
+        let ram = std::sync::Arc::new(ram);
         let fs = std::sync::Arc::new(crate::fs::Fs::new(operator, user, ram.clone()));
         let cache = std::sync::Arc::new(crate::boot::vm::state::Cache::new());
         Ok(Self {

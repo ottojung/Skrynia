@@ -1,5 +1,5 @@
 use super::Ram;
-use super::pages::{Pages, SIZE};
+use super::backing::{Mapping, access};
 mod read;
 mod span;
 mod write;

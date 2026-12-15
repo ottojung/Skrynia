@@ -1,10 +1,9 @@
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::fs::File;
+mod backing;
 mod bytes;
 #[cfg(test)]
 mod concurrent;
 mod io;
-mod pages;
 #[cfg(test)]
 mod regrow;
 mod resize;
@@ -13,22 +12,30 @@ mod retained;
 #[cfg(test)]
 mod tests;
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Ram {
-    size: AtomicU64,
-    pages: pages::Pages,
-    resize: Mutex<()>,
+    file: File,
+    // The owner descriptor keeps the instance's liveness lock.
+    // A named owner also keeps the directory exclusively locked.
+    _directory: Option<File>,
+    attached: bool,
+}
+
+impl Default for Ram {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Ram {
     pub fn new() -> Self {
-        Self::default()
+        Self::anonymous().expect("create shared RAM")
     }
     pub fn truncate(&self, min: i64, max: i64) -> Result<(), &'static str> {
         self.truncate_bounded(crate::fs::Bounds::new(min, max)?)
     }
     pub fn len(&self) -> u64 {
-        self.size.load(Ordering::SeqCst)
+        self.file.metadata().expect("RAM backing metadata").len()
     }
     pub fn is_empty(&self) -> bool {
         self.len() == 0

@@ -1,7 +1,5 @@
-use super::{
-    Ram,
-    pages::{Pages, SIZE},
-};
+use super::Ram;
+const SIZE: u64 = 4096;
 mod bulk;
 mod bulk_atomic;
 mod bulk_cas;
@@ -36,10 +34,8 @@ fn growth_installs_backing_before_access() {
     let count = 67;
     let end = ((count - 1) * SIZE + 1) as i64;
     r.truncate(end, -1).unwrap();
-    for index in 0..count {
-        let pages = r.pages.shard(index).read().unwrap();
-        assert_eq!(pages[Pages::slot(index)].len(), SIZE as usize);
-    }
+    use std::os::unix::fs::MetadataExt;
+    assert!(r.file.metadata().unwrap().blocks() * 512 >= end as u64);
     assert_eq!(r.read_byte((count - 1) * SIZE), Ok(0));
     assert_eq!(r.write_byte((count - 1) * SIZE, 0x4d), Ok(()));
     assert_eq!(r.read_byte((count - 1) * SIZE), Ok(0x4d));

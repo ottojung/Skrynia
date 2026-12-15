@@ -3,23 +3,17 @@ use std::sync::atomic::Ordering;
 
 impl Ram {
     pub fn read(&self, off: u64, dst: &mut [u8]) -> Result<usize, &'static str> {
-        let mut pos = 0;
-        let limit = self.len().saturating_sub(off).min(dst.len() as u64) as usize;
-        while pos < limit {
-            let result = self.span(off + pos as u64, limit - pos, |page, at, n| {
-                let target = &mut dst[pos..pos + n];
-                for (byte, cell) in target.iter_mut().zip(&page[at..at + n]) {
-                    *byte = cell.load(Ordering::SeqCst);
-                }
-                n
-            });
-            match result {
-                Ok(n) => pos += n,
-                Err("oob") => break,
-                Err(_) if pos > 0 => break,
-                Err(e) => return Err(e),
-            }
+        if dst.is_empty() {
+            return Ok(0);
         }
-        Ok(pos)
+        match self.span(off, dst.len(), |cells, _, n| {
+            for (byte, cell) in dst.iter_mut().zip(cells) {
+                *byte = cell.load(Ordering::SeqCst);
+            }
+            n
+        }) {
+            Err("oob") => Ok(0),
+            result => result,
+        }
     }
 }

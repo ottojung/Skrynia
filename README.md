@@ -17,7 +17,7 @@ evaluation of a module with the same `skrynia_main` entrypoint and the same
 fixed kernel and configured FFI imports as the root, in its own private
 memory. Fixed ABI 3.3 imports use `skrynia_v3_3`. All buffer addresses and lengths
 refer to the caller's exported linear memory and use 64-bit integers.
-Shared RAM is accessed explicitly through descriptors; scalar-only programs
+Shared RAM uses OS-backed volatile storage and is accessed explicitly through descriptors; scalar-only programs
 need no memory. Allocation, metering, execution budgets and all program security/resource
 policy belong to software
 running on the kernel. The native implementation must not impose additional
@@ -52,7 +52,18 @@ export SKRYNIA_BIND=127.0.0.1:17380
 target/release/skrynia-server
 ```
 
-All three paths are required. Invalid roots or unresolved root imports fail
+All three paths are required. When using a separate trusted HTTP FFI
+provider, mount the same private tmpfs directory in both processes and set
+`SKRYNIA_RAM_DIR` to that directory. The kernel creates a fresh empty RAM
+inode before FFI discovery. A provider attaches to that live inode using
+`libskrynia::ram::Ram::attach`, retains the attachment for the instance, and
+uses atomic byte access under a shared resize guard. Old attachments fail
+after owner exit; on restart, drain the old instance before accepting
+requests for the new one. Without a shared directory, the same RAM
+implementation uses an anonymous Linux memfd. Never serve the shared tmpfs
+through a public endpoint.
+
+Invalid roots or unresolved root imports fail
 startup. The kernel never creates a default root program or interprets its
 request/response bytes. A container image built with `make docker-build`
 contains only the kernel and listens on port 17380. Mount the supplied WASM

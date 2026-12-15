@@ -1,3 +1,4 @@
+mod named;
 use super::Ram;
 use std::sync::{Arc, Barrier};
 use std::thread;

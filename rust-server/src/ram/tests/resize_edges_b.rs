@@ -1,4 +1,4 @@
-use super::{Pages, Ram, SIZE};
+use super::{Ram, SIZE};
 
 #[test]
 fn failed_growth_preserves_length_data_and_page_count() {
@@ -6,21 +6,15 @@ fn failed_growth_preserves_length_data_and_page_count() {
     let old = 64 * SIZE;
     r.truncate(old as i64, old as i64).unwrap();
     r.write_byte(0, 0x5a).unwrap();
-    let mut attempts = 0;
     let bounds = crate::fs::Bounds::new((old + 2 * SIZE) as i64, -1).unwrap();
-    let failure = r.truncate_with(bounds, || {
-        attempts += 1;
-        assert_eq!(r.len(), old);
-        assert_eq!(r.read_byte(old), Err("oob"));
-        if attempts == 2 {
-            return Err("nospace");
-        }
-        Pages::allocate()
+    let failure = r.truncate_with(bounds, |file, before, _| {
+        assert_eq!(before, old);
+        assert_eq!(file.metadata().unwrap().len(), old);
+        Err("nospace")
     });
     assert_eq!(failure, Err("nospace"));
     let status = crate::boot::vm::host::memory::map_fs(failure.unwrap_err());
     assert_eq!(status, -5);
-    assert_eq!(r.pages.shard(64).read().unwrap().len(), 1);
     assert_eq!(r.len(), old);
     assert_eq!(r.read_byte(0), Ok(0x5a));
     r.truncate((old + 2 * SIZE) as i64, -1).unwrap();
