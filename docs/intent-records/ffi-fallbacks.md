@@ -28,8 +28,8 @@ private scratch memory (or read1/write1) when an accelerator is unavailable.
 Efficient copying between locations of shared RAM, or between a file and RAM,
 is a use case; the accelerator is optional and must preserve reference semantics. A custom libskrynia
 implementation may accelerate it natively. The HTTP syscall provider
-may omit copy entirely; it need not access the machine's RAM or
-descriptors. Do not require a native kernel fallback or make remote
+may omit copy entirely; it need not access request-local descriptors or private WASM memory.
+The existing shared RAM is accessible to the trusted remote provider. Do not require a native kernel fallback or make remote
 machine-context access a prerequisite for this design.
 
 Finalize the signature, result/error codes, partial progress, EOF,
