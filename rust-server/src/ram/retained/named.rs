@@ -3,6 +3,7 @@ use std::process::Command;
 
 mod directory;
 mod drain;
+mod noop;
 use directory::Directory;
 
 #[test]
