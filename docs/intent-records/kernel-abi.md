@@ -61,6 +61,6 @@ Allocation, memory protection and application policy belong to software.
 
 The target ABI specifies error/EOF encoding, relative-seek return semantics,
 eval conventions and typed FFI wire encoding. The optional copy signature
-and semantics remain owner-unresolved. Remote FFI machine-context access
-is explicitly deferred and must not block implementation. This record
+and semantics remain owner-unresolved. Remote FFI accesses the same OS-backed shared RAM via offsets; general
+remote request-local descriptor and private linear-memory access is deferred. This record
 states requirements, not a claim of qualification.

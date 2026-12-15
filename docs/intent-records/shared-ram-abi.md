@@ -1,6 +1,6 @@
 $id-1891053258346571
 title: Explicit shared RAM and private ABI buffers
-date: 2026/11/27
+date: 2026/12/15
 source: @ottojung
 kind: requirement
 
@@ -12,6 +12,16 @@ linear-memory view across a host call or reentrant WASM execution. Do not
 implicitly share or copy linear memory between instances. Descriptor offsets
 (such as cas1) are not linear-memory pointers. FFI signatures and address
 interpretations remain provider-defined.
+
+Back this one volatile RAM object with OS shared memory accessible to the
+generic kernel and a separately running, trusted FFI provider on the same
+host. There is no separate FFI RAM object or optional alternative heap
+implementation for compatibility. Both processes must attach to the same
+instance and coordinate resize and access so concurrent shrink or restart
+cannot produce invalid mappings, stale writes or host memory faults. The
+provider must not attach to a stale instance after a kernel restart. The
+specific OS backing and synchronization implementation are not fixed by
+this requirement.
 
 RAM is unpartitioned by the machine; allocation and protection policies
 belong to software. RAM starts empty. The current length is clamped to the
