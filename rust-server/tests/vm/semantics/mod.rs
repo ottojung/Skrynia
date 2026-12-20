@@ -1,6 +1,7 @@
 mod br_table;
 mod call_indirect;
 mod call_indirect_dedup;
+mod call_indirect_multi;
 mod multi_memory;
 mod nested_eval;
 mod simd;
