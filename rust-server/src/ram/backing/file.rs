@@ -5,11 +5,13 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 pub(super) fn open(path: &Path, create: bool) -> io::Result<File> {
+    // Creation mode follows ordinary POSIX semantics (umask-filtered);
+    // the kernel applies no discretionary permission hardening.
     let file = OpenOptions::new()
         .read(true)
         .write(true)
         .create_new(create)
-        .mode(0o600)
+        .mode(0o666)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
         .open(path)?;
     let mut stat: libc::statfs = unsafe { std::mem::zeroed() };

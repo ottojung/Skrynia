@@ -5,6 +5,7 @@ use setup::setup;
 mod docs_fixtures;
 mod private;
 mod ram;
+mod ram_mode;
 mod safe_path;
 mod unusable_mode;
 use libskrynia::fs::{self, disk::DiskMode};
