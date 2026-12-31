@@ -49,8 +49,7 @@ A custom kernel may eliminate HTTP entirely while preserving the
 same syscall names, values and observable effects. There is no
 independent class of syscalls or kernel fallback rule; software selects
 optional implementations before execution. Resolve
-imports once at startup. Evaluated children must not receive direct
-custom imports. POST /version shall expose build version, commit and
+imports once at startup. POST /version shall expose build version, commit and
 the supported syscall names and signatures.
 
 $id-20261130-rust-server-perf-supersession
